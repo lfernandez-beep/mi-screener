@@ -1493,12 +1493,12 @@ function migrateTipos() {
   });
 }
 function loadSaved() {
-  try { const s=localStorage.getItem('pmgr_v21'); if(s){Object.assign(state,JSON.parse(s));migrateTipos();return true;} } catch(e){}
+  try { const s=localStorage.getItem('pmgr_v21'); if(s){Object.assign(state,JSON.parse(s));return true;} } catch(e){}
   return false;
 }
 
 // ═══════════════ INIT
-if(!loadSaved()) { loadSampleData(); migrateTipos(); }
+if(!loadSaved()) loadSampleData();
 setDateUI();
 updateBadges();
 setTimeout(renderDashboard,100);
