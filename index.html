@@ -417,7 +417,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <div class="key-block">
         <label>🔑 Finnhub API Key <a href="https://finnhub.io/register" target="_blank">obtener gratis ↗</a></label>
         <div class="key-input-row">
-          <input type="text" id="apiKeyInput" placeholder="Para precio, consenso y ratios…">
+          <input type="text" id="apiKeyInput" placeholder="Opcional si la función de Netlify anda (respaldo)">
           <button class="btn-fetch" onclick="saveApiKey()">Guardar</button>
           <button class="btn-ghost" onclick="testApiKey()">🧪 Test</button>
           <span class="key-status" id="keyStatus">⚠ Sin key</span>
@@ -472,6 +472,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
         </select>
       </div>
       <button class="btn-fetch" id="fetchBtn" onclick="fetchAllScreener()">▶ Cargar datos</button>
+      <button class="btn-ghost" id="retryBtn" style="display:none" onclick="fetchAllScreener('missing')" title="Vuelve a pedir solo los tickers que quedaron sin datos">↻ Reintentar fallidos</button>
       <button class="btn-stop" id="stopBtn" style="display:none" onclick="stopScreenerFetch()">■ Detener</button>
       <button class="btn-ghost" onclick="exportScreenerCSV()">↓ CSV</button>
       <button class="btn-ghost" onclick="toggleDebug()">⚙ Debug</button>
@@ -484,6 +485,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <div class="screen-stat"><div class="lbl">Cargados</div><div class="val" id="s-loaded">0</div><div class="sub">de <span id="s-total">0</span> tickers</div></div>
     </div>
 
+    <div id="lastUpdate" style="font-size:11px;color:var(--text3,#888);margin:4px 0 6px"></div>
     <div class="progress-bar" id="progressWrap" style="display:none"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
 
     <div class="screen-table-wrap" style="margin-top:14px">
@@ -2404,15 +2406,16 @@ function debugLog(msg, type='') {
 // ═══════════════════════════════════════════════════════════
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-// URL de la Netlify Function — se autodetecta del dominio actual
+// URL de la Netlify Function — se autodetecta del dominio actual.
+// Si abrís el archivo localmente (file://) podés apuntarlo a tu sitio con:
+//   localStorage.setItem('target_fn_url','https://TU-SITIO.netlify.app/.netlify/functions/target')
 const NETLIFY_TARGET_FN = (() => {
-  const host = window.location.origin;
-  // Si estamos en Netlify (*.netlify.app o dominio custom), usamos la función
-  // Si estamos en localhost o abriendo el archivo directo, caemos al fallback
-  if (host.includes('netlify.app') || host.includes('netlify.com') || !host.startsWith('file://')) {
-    return `${host}/.netlify/functions/target`;
-  }
-  return null;
+  try { const o = localStorage.getItem('target_fn_url'); if (o) return o; } catch(e) {}
+  const { protocol, hostname, port, origin } = window.location;
+  if (protocol !== 'http:' && protocol !== 'https:') return null;          // file:// u otros
+  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (isLocal && port !== '8888') return null;                              // solo 'netlify dev' sirve funciones
+  return `${origin}/.netlify/functions/target`;
 })();
 
 async function fetchTarget(ticker) {
@@ -2586,33 +2589,199 @@ async function fetchTickerData(ticker, apiKey) {
 }
 
 let stopRequested = false;
-async function fetchAllScreener() {
+
+// ── Caché local: al recargar la página no hace falta volver a pedir los 501 tickers
+const SCREENER_CACHE_KEY = 'screener_cache_v1';
+const SCREENER_CACHE_MAX_AGE = 12 * 3600 * 1000; // 12 h
+function saveScreenerCache() {
+  try {
+    const data = {};
+    for (const [t, d] of Object.entries(stockData)) {
+      if (d.status !== 'ok') continue;
+      const e = d.extra || {};
+      data[t] = { price:d.price, target:d.target, upside:d.upside, rating:d.rating, analysts:d.analysts,
+        pe:d.pe, roe:d.roe, roa:d.roa, currentRatio:d.currentRatio, debtEquity:d.debtEquity, evEbitda:d.evEbitda,
+        extra:{ tHigh:e.tHigh, tLow:e.tLow, targetSource:e.targetSource, recBreakdown:e.recBreakdown,
+                changePercent:e.changePercent, change:e.change, prevClose:e.prevClose } };
+    }
+    localStorage.setItem(SCREENER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+  } catch(e) { /* storage lleno o bloqueado: no pasa nada */ }
+}
+function loadScreenerCache() {
+  try {
+    const raw = localStorage.getItem(SCREENER_CACHE_KEY);
+    if (!raw) return false;
+    const { ts, data } = JSON.parse(raw);
+    if (!ts || !data || Date.now() - ts > SCREENER_CACHE_MAX_AGE) return false;
+    let n = 0;
+    for (const [t, d] of Object.entries(data)) {
+      if (!stockData[t]) continue;
+      Object.assign(stockData[t], d, { status: 'ok' });
+      n++;
+    }
+    const mins = Math.round((Date.now() - ts) / 60000);
+    const el = document.getElementById('lastUpdate');
+    if (el) el.textContent = `Datos guardados de hace ${mins < 90 ? mins + ' min' : Math.round(mins/60) + ' h'} (${n} tickers) — "Cargar datos" actualiza`;
+    return n > 0;
+  } catch(e) { return false; }
+}
+
+// ── Yahoo en lote vía la Netlify Function (10 tickers por llamada)
+async function fetchYahooBatch(tickers) {
+  const res = await fetch(`${NETLIFY_TARGET_FN}?tickers=${tickers.map(encodeURIComponent).join(',')}`, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = await res.json();
+  if (!j || typeof j.results !== 'object') throw new Error('Respuesta inesperada (¿función v1 desplegada?)');
+  return j;
+}
+
+function ratingFromCounts(sb, b, h, s, ss) {
+  const n = sb + b + h + s + ss;
+  if (!n) return { rating: null, analysts: null };
+  let rating;
+  if (sb >= n * 0.5) rating = 'Strong Buy';
+  else if (sb + b >= n * 0.6) rating = 'Buy';
+  else if (s + ss >= n * 0.4) rating = 'Sell';
+  else rating = 'Hold';
+  return { rating, analysts: n };
+}
+
+// Vuelca un resultado de Yahoo en stockData. Devuelve false si no trae precio.
+function applyYahooData(t, y) {
+  if (!y || !y.price) return false;
+  let rating = null, analysts = y.numAnalysts ?? null;
+  const rb = y.recBreakdown;
+  if (rb) {
+    const r = ratingFromCounts(rb.sb, rb.b, rb.h, rb.s, rb.ss);
+    rating = r.rating; if (r.analysts) analysts = r.analysts;
+  }
+  if (!rating && y.recommendationKey) {
+    rating = ({ strong_buy:'Strong Buy', buy:'Buy', hold:'Hold', underperform:'Sell', sell:'Sell', strong_sell:'Sell' })[y.recommendationKey] || null;
+  }
+  const tg = y.target || null;
+  Object.assign(stockData[t], {
+    price: y.price, target: tg, upside: tg ? ((tg - y.price) / y.price * 100) : null,
+    rating, analysts, pe: y.pe, roe: y.roe, roa: y.roa, currentRatio: y.currentRatio,
+    debtEquity: y.debtEquity, evEbitda: y.evEbitda, status: 'ok', errMsg: null,
+    extra: { tHigh: y.high, tLow: y.low, targetSource: 'Yahoo (Netlify)', recBreakdown: rb,
+             changePercent: y.changePercent, prevClose: y.prevClose,
+             change: y.prevClose ? y.price - y.prevClose : null, forwardPe: y.forwardPe, marketCap: y.marketCap }
+  });
+  return true;
+}
+
+function updateScreenerProgress(done, total) {
+  document.getElementById('progressFill').style.width = `${total ? (done / total) * 100 : 0}%`;
+  document.getElementById('s-loaded').textContent = Object.values(stockData).filter(d => d.status === 'ok').length;
+}
+
+// mode: 'all' = recarga todo · 'missing' = solo los que no tienen datos
+async function fetchAllScreener(mode = 'all') {
+  if (typeof mode !== 'string') mode = 'all';           // por si lo llama un onclick con el evento
   const apiKey = getApiKey();
-  if (!apiKey) { alert('Pegá tu API key de Finnhub primero'); return; }
+  let useFn = !!NETLIFY_TARGET_FN;
+  if (!useFn && !apiKey) { alert('Pegá tu API key de Finnhub primero (o abrí el screener desde tu sitio de Netlify para usar la función)'); return; }
+  if (isFetchingScreener) return;
   isFetchingScreener = true;
   stopRequested = false;
   document.getElementById('fetchBtn').style.display = 'none';
+  document.getElementById('retryBtn').style.display = 'none';
   document.getElementById('stopBtn').style.display = 'inline-block';
   document.getElementById('progressWrap').style.display = 'block';
 
-  const tickers = Object.keys(stockData);
+  const all = Object.keys(stockData);
+  const todo = mode === 'missing' ? all.filter(t => stockData[t].status !== 'ok') : all;
+  const total = todo.length;
+  const t0 = Date.now();
   let done = 0;
-  for (const t of tickers) {
-    if (stopRequested) { debugLog('⏹ Detenido por usuario', 'warn'); break; }
-    await fetchTickerData(t, apiKey);
-    done++;
-    document.getElementById('progressFill').style.width = `${(done/tickers.length)*100}%`;
-    document.getElementById('s-loaded').textContent = Object.values(stockData).filter(d => d.status === 'ok').length;
-    if (done % 10 === 0) { renderScreenerTable(); }
-    await sleep(1100); // pace under 60/min
+  let failed = [];
+  debugLog(`▶ Carga ${mode === 'missing' ? 'de faltantes' : 'completa'}: ${total} tickers · ${useFn ? 'Yahoo vía Netlify Function (lotes)' : 'Finnhub secuencial'}`);
+
+  // ── FASE 1: lotes paralelos contra la función
+  if (useFn) {
+    const BATCH = 10, PARALLEL = 3;
+    const batches = [];
+    for (let i = 0; i < todo.length; i += BATCH) batches.push(todo.slice(i, i + BATCH));
+    let next = 0, wholeFailures = 0, okBatches = 0, batchesDone = 0;
+
+    const worker = async () => {
+      while (!stopRequested && next < batches.length) {
+        const b = batches[next++];
+        let j = null, lastErr = null;
+        for (let attempt = 0; attempt < 2 && !j; attempt++) {
+          try { j = await fetchYahooBatch(b); }
+          catch (e) { lastErr = e; await sleep(800 * (attempt + 1)); }
+        }
+        if (!j) {
+          wholeFailures++; failed.push(...b);
+          debugLog(`  lote ${b[0]}…${b[b.length-1]} falló: ${lastErr?.message}`, 'err');
+        } else {
+          okBatches++;
+          for (const t of b) {
+            if (applyYahooData(t, j.results[t])) { /* ok */ }
+            else {
+              failed.push(t);
+              stockData[t].errMsg = j.errors?.[t] || (j.pending?.includes(t) ? 'timeout' : 'Sin datos');
+            }
+          }
+        }
+        done += b.length; batchesDone++;
+        updateScreenerProgress(done, total);
+        if (batchesDone % 5 === 0) renderScreenerTable();
+        // Si la función no responde en absoluto, no seguimos golpeando en vano
+        if (okBatches === 0 && wholeFailures >= 3) { next = batches.length; }
+      }
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, worker));
+
+    if (okBatches === 0 && wholeFailures >= 3) {
+      debugLog('⚠ La función de Netlify no responde — paso a Finnhub', 'warn');
+      useFn = false;
+      failed = todo.slice();
+      done = 0;
+    } else if (stopRequested) {
+      failed = failed.filter(t => stockData[t].status !== 'ok');
+    }
+    debugLog(`  Yahoo: ${todo.length - failed.length}/${total} OK en ${((Date.now()-t0)/1000).toFixed(1)} s`, 'ok');
+  } else {
+    failed = todo.slice();
   }
+
+  // ── FASE 2: Finnhub solo para los que Yahoo no resolvió (o todo, si no hay función)
+  if (failed.length && apiKey && !stopRequested) {
+    debugLog(`  Finnhub: reintentando ${failed.length} tickers…`);
+    const base = useFn ? done : 0;
+    let k = 0;
+    for (const t of failed) {
+      if (stopRequested) break;
+      if (!isFetchingScreener) break;                  // key rechazada
+      await fetchTickerData(t, apiKey);
+      k++;
+      updateScreenerProgress(base + k, useFn ? total : failed.length);
+      if (k % 10 === 0) renderScreenerTable();
+      await sleep(1100);                               // 60 req/min en el plan gratis
+    }
+  }
+  if (stopRequested) debugLog('⏹ Detenido por usuario', 'warn');
+
+  // Los que siguen sin datos quedan marcados como error con su motivo
+  for (const t of todo) {
+    const d = stockData[t];
+    if (d.status !== 'ok' && d.status !== 'error') { d.status = 'error'; d.errMsg = d.errMsg || 'Sin datos'; }
+  }
+
   isFetchingScreener = false;
   document.getElementById('fetchBtn').style.display = 'inline-block';
   document.getElementById('stopBtn').style.display = 'none';
   document.getElementById('progressWrap').style.display = 'none';
   renderScreenerTable();
-  document.getElementById('lastUpdate').textContent = 'Actualizado: ' + new Date().toLocaleTimeString();
-  debugLog(`✓ Finalizado: ${Object.values(stockData).filter(d => d.status==='ok').length}/${tickers.length}`, 'ok');
+  saveScreenerCache();
+  const okN = Object.values(stockData).filter(d => d.status === 'ok').length;
+  const errN = all.length - okN;
+  document.getElementById('retryBtn').style.display = errN > 0 ? 'inline-block' : 'none';
+  const lu = document.getElementById('lastUpdate');
+  if (lu) lu.textContent = `Actualizado ${new Date().toLocaleTimeString()} · ${okN}/${all.length} OK${errN ? ` · ${errN} sin datos` : ''}`;
+  debugLog(`✓ Finalizado: ${okN}/${all.length} en ${((Date.now()-t0)/1000).toFixed(0)} s`, 'ok');
 }
 function stopScreenerFetch() { stopRequested = true; }
 
@@ -3311,6 +3480,10 @@ function initScreenerUI() {
     const k2 = localStorage.getItem(FMP_KEY);
     if (k2) { document.getElementById('fmpKeyInput').value = k2; const s = document.getElementById('fmpKeyStatus'); s.textContent = '✓ Key guardada'; s.classList.add('ok'); }
   } catch(e) {}
+  if (loadScreenerCache()) {
+    const miss = Object.values(stockData).some(d => d.status !== 'ok');
+    const rb = document.getElementById('retryBtn'); if (rb && miss) rb.style.display = 'inline-block';
+  }
   applyScreenerFilters();
 }
 
