@@ -347,7 +347,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <div class="tab-panel" id="tab-bonos">
     <div class="section-header">
       <div><div class="section-title">Renta Fija — Bonos</div><div class="section-sub">Rendimiento % y anualizado calculados automáticamente desde precio de compra/actual.</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost" onclick="autoFillPrices('bonos',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><span id="pxStatus-bonos" style="font-size:11px;align-self:center;max-width:360px"></span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost" onclick="autoFillPrices('bonos',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><button class="btn-ghost" onclick="if(confirm('Esto reemplaza TODOS los precios de compra de esta pestaña por el cierre del día de ingreso, incluso los que cargaste a mano. ¿Seguir?'))autoFillPrices('bonos',null,{forceCompra:true})" title="Pisa también los precios de compra cargados a mano">↺ Recalcular compras</button><span id="pxStatus-bonos" style="font-size:11px;align-self:center;max-width:360px"></span>
       <button class="btn-add" onclick="addRow('bonos')">＋ Agregar bono</button></div>
     </div>
     <div class="input-card">
@@ -368,7 +368,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <div class="tab-panel" id="tab-acciones">
     <div class="section-header">
       <div><div class="section-title">Acciones Argentinas</div><div class="section-sub">Rendimiento % y anualizado calculados automáticamente.</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost" onclick="autoFillPrices('acciones',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><span id="pxStatus-acciones" style="font-size:11px;align-self:center;max-width:360px"></span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost" onclick="autoFillPrices('acciones',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><button class="btn-ghost" onclick="if(confirm('Esto reemplaza TODOS los precios de compra de esta pestaña por el cierre del día de ingreso, incluso los que cargaste a mano. ¿Seguir?'))autoFillPrices('acciones',null,{forceCompra:true})" title="Pisa también los precios de compra cargados a mano">↺ Recalcular compras</button><span id="pxStatus-acciones" style="font-size:11px;align-self:center;max-width:360px"></span>
       <button class="btn-add" onclick="addRow('acciones')">＋ Agregar acción</button></div>
     </div>
     <div class="input-card">
@@ -387,9 +387,10 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <!-- CEDEARS -->
   <div class="tab-panel" id="tab-cedears">
     <div class="section-header">
-      <div><div class="section-title">CEDEARs / ETFs</div><div class="section-sub">Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
+      <div><div class="section-title">CEDEARs / ETFs</div><div class="section-sub">Precios en US$ del subyacente (la misma base que el Screener US); el TC los convierte a pesos. Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-        <button class="btn-ghost" onclick="autoFillPrices('cedears',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><span id="pxStatus-cedears" style="font-size:11px;align-self:center;max-width:360px"></span>
+        <span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text2)" title="Los CEDEARs/ETFs se cargan en US$ (precio del subyacente, igual que el Screener). Este tipo de cambio los convierte a pesos para sumarlos con bonos y acciones argentinas.">TC US$→$<input class="inp number fx-input" style="width:80px" placeholder="ej. 1200" onchange="setFx(this.value)"><button class="btn-ghost" onclick="fetchFxOficial()" style="padding:4px 8px" title="Trae el dólar oficial de Yahoo (ARS=X). Si usás CCL, escribilo a mano.">oficial</button></span>
+        <button class="btn-ghost" onclick="autoFillPrices('cedears',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><button class="btn-ghost" onclick="if(confirm('Esto reemplaza TODOS los precios de compra de esta pestaña por el cierre del día de ingreso, incluso los que cargaste a mano. ¿Seguir?'))autoFillPrices('cedears',null,{forceCompra:true})" title="Pisa también los precios de compra cargados a mano">↺ Recalcular compras</button><span id="pxStatus-cedears" style="font-size:11px;align-self:center;max-width:360px"></span>
         <button class="btn-ghost" onclick="openImportFromScreenerModal()">📥 Importar del Screener</button>
         <button class="btn-add" onclick="addRow('cedears')">＋ Agregar CEDEAR/ETF</button>
       </div>
@@ -398,7 +399,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <table class="input-table">
         <thead><tr>
           <th>Ticker</th><th>Subyacente</th><th>Tipo</th><th>Carteras</th>
-          <th>Cant.</th><th>P.Compra</th><th>P.Actual</th><th>Target</th><th>Upside%</th><th>Ratio</th><th>Mkt Value</th>
+          <th>Cant.</th><th>P.Compra US$</th><th>P.Actual US$</th><th>Target US$</th><th>Upside%</th><th>Ratio</th><th>Mkt Value</th>
           <th>F.Ingreso</th><th>Rend.%</th><th>Anual.%</th><th>Inception%</th>
           <th></th>
         </tr></thead>
@@ -525,7 +526,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
     <div class="section-header">
       <div>
         <div class="section-title">ETFs sugeridos para diversificar</div>
-        <div class="section-sub">813 ETFs cruzados contra las acciones con consenso Buy del screener. Click en cualquiera para ver holdings con ponderaciones.</div>
+        <div class="section-sub">813 ETFs cruzados contra las acciones del screener que cumplan el upside y el consenso elegidos (por defecto Buy + Hold). Click en cualquiera para ver holdings con ponderaciones.</div>
       </div>
     </div>
 
@@ -533,6 +534,11 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <div class="fcg"><label>Upside mín</label>
         <select id="etfUpsideFilter" onchange="computeEtfSuggestions()">
           <option value="0">Cualquiera</option><option value="5">+5%</option><option value="10" selected>+10%</option><option value="15">+15%</option><option value="20">+20%</option>
+        </select>
+      </div>
+      <div class="fcg"><label>Consenso incluido</label>
+        <select id="etfRatingFilter" onchange="computeEtfSuggestions()">
+          <option value="buyhold" selected>Buy + Hold</option><option value="buy">Solo Buy / Strong Buy</option><option value="strong">Solo Strong Buy</option><option value="any">Cualquiera (incl. Sell)</option>
         </select>
       </div>
       <div class="fcg"><label>Holdings en común</label>
@@ -577,7 +583,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
     </style>
     <div class="section-header">
       <div><div class="section-title">Resumen Global</div><div class="section-sub">Patrimonio, resultado, riesgo de concentración, exposición real (incluyendo lo que tenés dentro de los ETFs) y consenso de analistas — todo en una vista.</div></div>
-      <button class="btn-ghost" onclick="refreshAllPrices(true)">🔄 Actualizar precios</button>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text2)" title="Los CEDEARs/ETFs se cargan en US$ (precio del subyacente, igual que el Screener). Este tipo de cambio los convierte a pesos para sumarlos con bonos y acciones argentinas.">TC US$→$<input class="inp number fx-input" style="width:80px" placeholder="ej. 1200" onchange="setFx(this.value)"><button class="btn-ghost" onclick="fetchFxOficial()" style="padding:4px 8px" title="Trae el dólar oficial de Yahoo (ARS=X). Si usás CCL, escribilo a mano.">oficial</button></span><button class="btn-ghost" onclick="refreshAllPrices(true)">🔄 Actualizar precios</button></div>
     </div>
     <div id="rg-kpis" class="rg-kpis"></div>
     <div class="rg-grid2">
@@ -698,7 +704,7 @@ function loadSampleData() {
 // ═══════════════ CALC
 function bonoValue(b)   { return b.nominal && b.precio ? (b.nominal * b.precio) / 100 : 0; }
 function accionValue(a) { return (a.cantidad||0) * (a.pActual||0); }
-function cedearValue(c) { return (c.cantidad||0) * (c.pActual||0); }
+function cedearValue(c) { return (c.cantidad||0) * (c.pActual||0) * fxC(); }
 
 function rendSimple(pC, pA) {
   if(!pC || pC===0) return 0;
@@ -936,11 +942,15 @@ function addRow(type) {
 const PX_LAST_KEY = 'px_last_refresh_v1';
 const PX_STALE_MS = 4 * 3600 * 1000;
 function todayISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
-function pxSymbol(ticker) {
+// CEDEARs/ETFs: se valúan en US$ sobre el subyacente (misma base que el Screener US).
+// Bonos y acciones argentinas: pesos, con sufijo .BA.
+function pxSymbol(ticker, type) {
   const t = (ticker || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!t) return null;
+  if (type === 'cedears') return t.replace(/\.BA$/, '').replace(/\./g, '-');   // BRK.B -> BRK-B
   return t.endsWith('.BA') ? t : t + '.BA';
 }
+function fxC() { return state.fx > 0 ? state.fx : 1; }   // tipo de cambio para llevar los CEDEARs/ETFs (US$) a pesos
 function pxStatus(type, msg, cls) {
   const el = document.getElementById('pxStatus-' + type);
   if (!el) return;
@@ -978,22 +988,29 @@ async function fetchPxMap(keys) {
 
 // ids = null → todas las filas del tipo. forceCompra = pisa también un P.Compra cargado a mano.
 async function autoFillPrices(type, ids, opts = {}) {
-  const rows = state[type].filter(r => (!ids || ids.includes(r.id)) && pxSymbol(r.ticker));
+  const rows = state[type].filter(r => (!ids || ids.includes(r.id)) && pxSymbol(r.ticker, type));
   if (!NETLIFY_TARGET_FN) { pxStatus(type, 'Precios automáticos: disponibles desde tu sitio de Netlify', 'err'); return { ok: 0, fail: 0 }; }
   if (!rows.length) { pxStatus(type, 'Sin filas con ticker para actualizar'); return { ok: 0, fail: 0 }; }
   pxStatus(type, `Actualizando ${rows.length} precio${rows.length > 1 ? 's' : ''}…`);
   const today = todayISO();
-  const keyOf = (r) => `${pxSymbol(r.ticker)}@${(r.fechaIngreso && r.fechaIngreso <= today) ? r.fechaIngreso : today}`;
+  const keyOf = (r) => `${pxSymbol(r.ticker, type)}@${(r.fechaIngreso && r.fechaIngreso <= today) ? r.fechaIngreso : today}`;
   const { results, errors } = await fetchPxMap([...new Set(rows.map(keyOf))]);
   const cur = type === 'bonos' ? 'precio' : 'pActual';
   let ok = 0; const fail = [];
   for (const r of rows) {
     const k = keyOf(r), res = results[k];
-    if (!res) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'})`); continue; }
-    if (res.current != null) { r[cur] = pxRound(res.current); r.pxDate = res.currentDay; }
+    // Precio actual: para CEDEARs/acciones US se usa el del Screener US si está cargado (misma cifra que ves allá)
+    const sd = type === 'cedears' ? stockData[(r.ticker || '').trim().toUpperCase().replace(/\./g, '-')] : null;
+    const scr = sd && sd.status === 'ok' && sd.price ? sd.price : null;
+    if (!res && scr == null) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'})`); continue; }
+    if (scr != null) { r[cur] = pxRound(scr); r.pxDate = todayISO(); }
+    else if (res.current != null) { r[cur] = pxRound(res.current); r.pxDate = res.currentDay; }
+    if (!res) { ok++; continue; }
+    // filas auto-completadas con la versión anterior (pesos .BA) se recalculan en US$
     if (res.fromPrice != null && (opts.forceCompra || !r.pCompra || r.pCompraAuto)) {
       r.pCompra = pxRound(res.fromPrice); r.pCompraAuto = true; r.pCompraDay = res.fromDay;
     }
+    r.pxVer = 2;
     if (r._tgtUp != null && r[cur]) { r.target = pxRound(r[cur] * (1 + r._tgtUp / 100)); delete r._tgtUp; }
     ok++;
   }
@@ -1009,6 +1026,19 @@ async function refreshAllPrices(manual) {
 }
 function renderResumenIfVisible() { if (document.getElementById('tab-resumen')?.classList.contains('active')) renderResumen(); }
 
+function renderFxInputs() { document.querySelectorAll('.fx-input').forEach(i => i.value = state.fx > 0 ? state.fx : ''); }
+function setFx(v) {
+  const n = parseFloat(String(v).replace(',', '.'));
+  state.fx = n > 0 ? n : 0;
+  renderFxInputs(); renderCedears(); renderDashboardLazy(); persistQuiet(); renderResumenIfVisible();
+}
+async function fetchFxOficial() {
+  if (!NETLIFY_TARGET_FN) { alert('Disponible desde tu sitio de Netlify'); return; }
+  const { results, errors } = await fetchPxMap([`ARS=X@${todayISO()}`]);
+  const r = results[`ARS=X@${todayISO()}`];
+  if (!r || !r.current) { alert('No se pudo traer el dólar oficial: ' + (errors[`ARS=X@${todayISO()}`] || 'sin dato')); return; }
+  setFx(r.current.toFixed(2));
+}
 // Al editar ticker / fecha de ingreso → completar precios de esa fila
 const _updateFieldBase = updateField;
 updateField = function(type, id, field, value) {
@@ -1284,7 +1314,7 @@ function buildPositions() {
     upTarget: a.target && a.pActual ? (a.target / a.pActual - 1) * 100 : null, pxDate: a.pxDate }));
   state.cedears.forEach(c => rows.push({
     kind: c.tipo === 'ETF' ? 'ETFs' : 'CEDEARs', type: 'cedears', ticker: c.ticker || '—', name: c.subyacente || '', carteras: c.carteras || [],
-    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
+    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0) * fxC(), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
     ra: rendAnual(c.pCompra, c.pActual, c.fechaIngreso), days: days(c.fechaIngreso),
     upTarget: c.target && c.pActual ? (c.target / c.pActual - 1) * 100 : null, pxDate: c.pxDate }));
   rows.forEach(r => {
@@ -1360,6 +1390,7 @@ function renderResumen() {
   if (top5 / total > 0.6) A('warn', '🎯', `Las 5 posiciones mayores suman ${(top5 / total * 100).toFixed(0)}% del patrimonio.`);
   lt.list.filter(x => x.tot / total > 0.15 && x.via > 0).slice(0, 3).forEach(x =>
     A('warn', '🔁', `Exposición real a <b>${esc(x.t)}</b>: ${(x.tot / total * 100).toFixed(1)}% (directo ${(x.direct / total * 100).toFixed(1)}% + vía ETFs ${(x.via / total * 100).toFixed(1)}%).`));
+  if (state.cedears.length && !(state.fx > 0)) A('warn', '💱', 'CEDEARs/ETFs están en <b>US$</b> y bonos/acciones AR en <b>pesos</b>: cargá el <b>TC US$→$</b> (arriba) para consolidar el patrimonio en pesos.');
   const noPrice = rows.filter(r => !r.hasPrice).map(r => r.ticker), noCost = rows.filter(r => r.hasPrice && !r.hasCost).map(r => r.ticker);
   if (noPrice.length) A('bad', '❗', `Sin precio actual: <b>${noPrice.map(esc).join(', ')}</b> — valuadas en $0. Usá “Actualizar precios”.`);
   if (noCost.length) A('info', 'ℹ️', `Sin precio de compra (no entran en el resultado): ${noCost.map(esc).join(', ')}.`);
@@ -1476,6 +1507,7 @@ function loadSaved() {
 if(!loadSaved()) loadSampleData();
 setDateUI();
 updateBadges();
+setTimeout(renderFxInputs, 0);
 setTimeout(renderDashboard,100);
 
 
@@ -3898,6 +3930,17 @@ function genBottomLineBlock(d) {
 // ═══════════════════════════════════════════════════════════
 //                      ETF MODULE
 // ═══════════════════════════════════════════════════════════
+// Acciones del screener que califican para las sugerencias de ETFs
+function etfRatingOk(rating) {
+  const m = (document.getElementById('etfRatingFilter') || {}).value || 'buyhold';
+  if (m === 'any') return true;
+  if (m === 'strong') return rating === 'Strong Buy';
+  if (m === 'buy') return rating === 'Strong Buy' || rating === 'Buy';
+  return rating === 'Strong Buy' || rating === 'Buy' || rating === 'Hold';   // buyhold
+}
+function etfRatingLabel() {
+  return ({ buyhold: 'Buy o Hold', buy: 'Buy', strong: 'Strong Buy', any: 'cualquier consenso' })[(document.getElementById('etfRatingFilter') || {}).value || 'buyhold'];
+}
 function computeEtfSuggestions() {
   const minUpside = parseFloat(document.getElementById('etfUpsideFilter').value);
   const minMatches = parseFloat(document.getElementById('etfMatchFilter').value);
@@ -3905,14 +3948,13 @@ function computeEtfSuggestions() {
   const maxTer = parseFloat(document.getElementById('etfTerFilter').value || 0);
 
   const buyStocks = Object.values(stockData).filter(d =>
-    d.status === 'ok' && d.upside != null && d.upside >= minUpside &&
-    (d.rating === 'Strong Buy' || d.rating === 'Buy'));
+    d.status === 'ok' && d.upside != null && d.upside >= minUpside && etfRatingOk(d.rating));
 
   const sumDiv = document.getElementById('etfSectorSummary');
   if (!buyStocks.length) {
     sumDiv.innerHTML = `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:40px 24px;text-align:center;color:var(--text3)">
       <div style="font-size:36px;opacity:.4;margin-bottom:12px">📊</div>
-      <p style="font-size:13px;margin-bottom:8px">No hay acciones con upside ≥ ${minUpside}% y rating Buy.</p>
+      <p style="font-size:13px;margin-bottom:8px">No hay acciones con upside ≥ ${minUpside}% y consenso ${etfRatingLabel()}.</p>
       <p style="font-size:11px">Volvé a <b style="color:var(--gold2)">Screener US</b> y cargá los datos primero.</p></div>`;
     document.getElementById('etfResults').innerHTML = '';
     document.getElementById('etfStatus').textContent = '';
@@ -3930,7 +3972,7 @@ function computeEtfSuggestions() {
   sumDiv.innerHTML = `
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 20px">
       <h3 style="font-family:'DM Serif Display',serif;font-size:15px;color:var(--gold2);margin-bottom:10px">
-        ${buyStocks.length} empresas con consenso Buy <span style="color:var(--text3);font-weight:400;font-family:'DM Sans',sans-serif;font-size:12px">· click para filtrar por sector</span>
+        ${buyStocks.length} empresas con consenso ${etfRatingLabel()} y upside ≥ ${minUpside}% <span style="color:var(--text3);font-weight:400;font-family:'DM Sans',sans-serif;font-size:12px">· click para filtrar por sector</span>
       </h3>
       <div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div>
     </div>`;
@@ -3990,7 +4032,7 @@ function computeEtfSuggestions() {
           </div>`).join('')}
       </div>
     </div>`).join('');
-  document.getElementById('etfStatus').textContent = `${scored.length} ETFs · ${buyStocks.length} acciones Buy`;
+  document.getElementById('etfStatus').textContent = `${scored.length} ETFs · ${buyStocks.length} acciones (${etfRatingLabel()})`;
 }
 
 function filterEtfBySector(sec) {
@@ -4004,7 +4046,8 @@ function openEtfPanel(ticker) {
   const etf = ETF_DATABASE.find(e => e.t === ticker);
   if (!etf) return;
   const buyMap = {};
-  Object.values(stockData).filter(d => d.status === 'ok' && d.upside >= 10 && (d.rating === 'Strong Buy' || d.rating === 'Buy')).forEach(s => buyMap[s.t] = s);
+  const _mu = parseFloat((document.getElementById('etfUpsideFilter') || {}).value || 10);
+  Object.values(stockData).filter(d => d.status === 'ok' && d.upside != null && d.upside >= _mu && etfRatingOk(d.rating)).forEach(s => buyMap[s.t] = s);
   const matchedW = (etf.h || []).filter(h => buyMap[h[0]]).reduce((s,h) => s + h[1], 0);
   const maxW = Math.max(...(etf.h || []).map(h => h[1]), 1);
   const ratingCls = { 'Strong Buy':'sb','Buy':'b','Hold':'h','Sell':'s','Strong Sell':'ss' };
@@ -4060,7 +4103,7 @@ function openEtfPanel(ticker) {
           <tbody>${holdingsRows}</tbody>
         </table>
         <div style="margin-top:10px;padding:8px 10px;background:var(--bg3);border-radius:6px;font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">
-          ● = con consenso Buy en tu screener
+          ● = cumple el consenso y upside elegidos en tu screener
         </div>`
       : '<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px">Sin holdings (ETF de bonos/commodities)</div>'}
     </div>
@@ -4083,9 +4126,8 @@ function addStockToCedears(ticker) {
     carteras: state.carteras.length ? [state.carteras[0].id] : [],
     cantidad: 0,
     pCompra: 0,
-    pActual: 0,
-    target: 0,
-    _tgtUp: d.upside ?? null,   // el target del screener está en USD: se convierte a pesos con el % de upside
+    pActual: d.price || 0,      // US$, igual que el Screener
+    target: d.target || 0,
     ratio: 1,
     fechaIngreso: today,
     rendInception: 0,
