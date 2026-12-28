@@ -313,7 +313,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <button class="main-tab active" onclick="switchTab('dashboard',this)" data-tab="dashboard">📊 Dashboard</button>
   <button class="main-tab" onclick="switchTab('bonos',this)" data-tab="bonos">🏦 Renta Fija <span class="tab-badge" id="badge-bonos">0</span></button>
   <button class="main-tab" onclick="switchTab('acciones',this)" data-tab="acciones">📈 Acciones AR <span class="tab-badge" id="badge-acciones">0</span></button>
-  <button class="main-tab" onclick="switchTab('cedears',this)" data-tab="cedears">🌎 CEDEARs/ETFs <span class="tab-badge" id="badge-cedears">0</span></button>
+  <button class="main-tab" onclick="switchTab('cedears',this)" data-tab="cedears">🌎 Acciones/ETFs exterior <span class="tab-badge" id="badge-cedears">0</span></button>
   <button class="main-tab" onclick="switchTab('screener',this)" data-tab="screener">🔍 Screener US</button>
   <button class="main-tab" onclick="switchTab('etfs',this)" data-tab="etfs">📊 ETFs sugeridos</button>
   <button class="main-tab" onclick="switchTab('resumen',this)" data-tab="resumen">📋 Resumen Global</button>
@@ -354,7 +354,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <table class="input-table">
         <thead><tr>
           <th>Ticker</th><th>Descripción</th><th>Carteras</th>
-          <th>Nominal</th><th>P.Compra</th><th>P.Actual</th><th>Mkt Value</th>
+          <th>Nominal</th><th>P.Compra US$</th><th>P.Actual US$</th><th>Mkt Value</th>
           <th>TIR %</th><th>Dur.</th><th>Vencimiento</th>
           <th>F.Ingreso</th><th>Rend.%</th><th>Anual.%</th><th>Inception%</th>
           <th></th>
@@ -375,7 +375,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <table class="input-table">
         <thead><tr>
           <th>Ticker</th><th>Empresa</th><th>Sector</th><th>Carteras</th>
-          <th>Cant.</th><th>P.Compra</th><th>P.Actual</th><th>Target</th><th>Upside%</th><th>Mkt Value</th>
+          <th>Cant.</th><th>P.Compra US$</th><th>P.Actual US$</th><th>Target US$</th><th>Upside%</th><th>Mkt Value US$</th>
           <th>F.Ingreso</th><th>Rend.%</th><th>Anual.%</th><th>Inception%</th>
           <th></th>
         </tr></thead>
@@ -387,19 +387,19 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <!-- CEDEARS -->
   <div class="tab-panel" id="tab-cedears">
     <div class="section-header">
-      <div><div class="section-title">CEDEARs / ETFs</div><div class="section-sub">Precios en US$ del subyacente (la misma base que el Screener US); el TC los convierte a pesos. Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
+      <div><div class="section-title">Acciones y ETFs del exterior</div><div class="section-sub">Todo en US$: precio del subyacente en EE.UU., la misma base que el Screener US (target y upside también). Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-        <span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text2)" title="Los CEDEARs/ETFs se cargan en US$ (precio del subyacente, igual que el Screener). Este tipo de cambio los convierte a pesos para sumarlos con bonos y acciones argentinas.">TC US$→$<input class="inp number fx-input" style="width:80px" placeholder="ej. 1200" onchange="setFx(this.value)"><button class="btn-ghost" onclick="fetchFxOficial()" style="padding:4px 8px" title="Trae el dólar oficial de Yahoo (ARS=X). Si usás CCL, escribilo a mano.">oficial</button></span>
+        
         <button class="btn-ghost" onclick="autoFillPrices('cedears',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><button class="btn-ghost" onclick="if(confirm('Esto reemplaza TODOS los precios de compra de esta pestaña por el cierre del día de ingreso, incluso los que cargaste a mano. ¿Seguir?'))autoFillPrices('cedears',null,{forceCompra:true})" title="Pisa también los precios de compra cargados a mano">↺ Recalcular compras</button><span id="pxStatus-cedears" style="font-size:11px;align-self:center;max-width:360px"></span>
         <button class="btn-ghost" onclick="openImportFromScreenerModal()">📥 Importar del Screener</button>
-        <button class="btn-add" onclick="addRow('cedears')">＋ Agregar CEDEAR/ETF</button>
+        <button class="btn-add" onclick="addRow('cedears')">＋ Agregar acción/ETF</button>
       </div>
     </div>
     <div class="input-card">
       <table class="input-table">
         <thead><tr>
-          <th>Ticker</th><th>Subyacente</th><th>Tipo</th><th>Carteras</th>
-          <th>Cant.</th><th>P.Compra US$</th><th>P.Actual US$</th><th>Target US$</th><th>Upside%</th><th>Ratio</th><th>Mkt Value</th>
+          <th>Ticker</th><th>Empresa / ETF</th><th>Tipo</th><th>¿Tiene CEDEAR?</th><th>Carteras</th>
+          <th>Cant.</th><th>P.Compra US$</th><th>P.Actual US$</th><th>Target US$</th><th>Upside%</th><th>Mkt Value US$</th>
           <th>F.Ingreso</th><th>Rend.%</th><th>Anual.%</th><th>Inception%</th>
           <th></th>
         </tr></thead>
@@ -583,7 +583,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
     </style>
     <div class="section-header">
       <div><div class="section-title">Resumen Global</div><div class="section-sub">Patrimonio, resultado, riesgo de concentración, exposición real (incluyendo lo que tenés dentro de los ETFs) y consenso de analistas — todo en una vista.</div></div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text2)" title="Los CEDEARs/ETFs se cargan en US$ (precio del subyacente, igual que el Screener). Este tipo de cambio los convierte a pesos para sumarlos con bonos y acciones argentinas.">TC US$→$<input class="inp number fx-input" style="width:80px" placeholder="ej. 1200" onchange="setFx(this.value)"><button class="btn-ghost" onclick="fetchFxOficial()" style="padding:4px 8px" title="Trae el dólar oficial de Yahoo (ARS=X). Si usás CCL, escribilo a mano.">oficial</button></span><button class="btn-ghost" onclick="refreshAllPrices(true)">🔄 Actualizar precios</button></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn-ghost" onclick="refreshAllPrices(true)">🔄 Actualizar precios</button></div>
     </div>
     <div id="rg-kpis" class="rg-kpis"></div>
     <div class="rg-grid2">
@@ -693,18 +693,18 @@ function loadSampleData() {
     { id:5, ticker:'LOMA', empresa:'Loma Negra',     sector:'Materiales', carteras:['c2'],      cantidad:6000,  pCompra:1850,  pActual:2050,  target:2400,  fechaIngreso:'2024-08-01', rendInception:10.8 },
   ];
   state.cedears = [
-    { id:1, ticker:'SPY',  subyacente:'SPDR S&P 500 ETF',  tipo:'ETF',    carteras:['c2'],      cantidad:200, pCompra:820000, pActual:925000,  target:1050000, ratio:10, fechaIngreso:'2024-01-15', rendInception:28.4 },
-    { id:2, ticker:'AAPL', subyacente:'Apple Inc.',         tipo:'CEDEAR', carteras:['c1','c2'], cantidad:500, pCompra:148000, pActual:162000,  target:185000,  ratio:10, fechaIngreso:'2024-02-28', rendInception:21.6 },
-    { id:3, ticker:'AMZN', subyacente:'Amazon.com Inc.',    tipo:'CEDEAR', carteras:['c3'],      cantidad:300, pCompra:175000, pActual:218000,  target:250000,  ratio:10, fechaIngreso:'2024-03-10', rendInception:45.2 },
-    { id:4, ticker:'QQQ',  subyacente:'Invesco QQQ Trust',  tipo:'ETF',    carteras:['c2'],      cantidad:150, pCompra:680000, pActual:775000,  target:880000,  ratio:10, fechaIngreso:'2024-04-05', rendInception:14.0 },
-    { id:5, ticker:'MELI', subyacente:'MercadoLibre Inc.',  tipo:'CEDEAR', carteras:['c3'],      cantidad:100, pCompra:1280000,pActual:1580000, target:1900000, ratio:10, fechaIngreso:'2024-05-20', rendInception:23.4 },
+    { id:1, ticker:'SPY',  subyacente:'SPDR S&P 500 ETF',  tipo:'ETF',    tieneCedear:'Sí', carteras:['c2'],      cantidad:20,  pCompra:480, pActual:600,  target:0,   fechaIngreso:'2024-01-15', rendInception:0 },
+    { id:2, ticker:'AAPL', subyacente:'Apple Inc.',         tipo:'Acción', tieneCedear:'Sí', carteras:['c1','c2'], cantidad:50,  pCompra:180, pActual:250,  target:290, fechaIngreso:'2024-02-28', rendInception:0 },
+    { id:3, ticker:'AMZN', subyacente:'Amazon.com Inc.',    tipo:'Acción', tieneCedear:'Sí', carteras:['c3'],      cantidad:30,  pCompra:175, pActual:230,  target:270, fechaIngreso:'2024-03-10', rendInception:0 },
+    { id:4, ticker:'QQQ',  subyacente:'Invesco QQQ Trust',  tipo:'ETF',    tieneCedear:'Sí', carteras:['c2'],      cantidad:15,  pCompra:430, pActual:530,  target:0,   fechaIngreso:'2024-04-05', rendInception:0 },
+    { id:5, ticker:'MELI', subyacente:'MercadoLibre Inc.',  tipo:'Acción', tieneCedear:'—',  carteras:['c3'],      cantidad:10,  pCompra:1600, pActual:2100, target:2500, fechaIngreso:'2024-05-20', rendInception:0 },
   ];
 }
 
 // ═══════════════ CALC
 function bonoValue(b)   { return b.nominal && b.precio ? (b.nominal * b.precio) / 100 : 0; }
 function accionValue(a) { return (a.cantidad||0) * (a.pActual||0); }
-function cedearValue(c) { return (c.cantidad||0) * (c.pActual||0) * fxC(); }
+function cedearValue(c) { return (c.cantidad||0) * (c.pActual||0); }
 
 function rendSimple(pC, pA) {
   if(!pC || pC===0) return 0;
@@ -909,14 +909,14 @@ function renderCedears() {
     return `<tr>
       <td>${inp(c.ticker,'ticker','SPY',`updateField('cedears',${c.id},'ticker',this.value)`)}</td>
       <td>${inp(c.subyacente,'wide','Subyacente',`updateField('cedears',${c.id},'subyacente',this.value)`)}</td>
-      <td>${sel(c.tipo,['CEDEAR','ETF'],`updateField('cedears',${c.id},'tipo',this.value)`)}</td>
+      <td>${sel(c.tipo,['Acción','ETF'],`updateField('cedears',${c.id},'tipo',this.value)`)}</td>
+      <td>${sel(c.tieneCedear||'—',['—','Sí','No'],`updateField('cedears',${c.id},'tieneCedear',this.value)`)}</td>
       <td>${pillsHTML(c.carteras,'cedears',c.id)}</td>
       <td>${inp(c.cantidad,'number','qty',`updateField('cedears',${c.id},'cantidad',+this.value)`)}</td>
       <td>${inp(c.pCompra,'number','P.compra',`updateField('cedears',${c.id},'pCompra',+this.value)`)}</td>
       <td>${inp(c.pActual,'number','P.actual',`updateField('cedears',${c.id},'pActual',+this.value)`)}</td>
       <td>${inp(c.target,'number','Target',`updateField('cedears',${c.id},'target',+this.value)`)}</td>
       <td><span class="${parseFloat(up)>=0?'pos':'neg'} mono">${up==='—'?'—':up+'%'}</span></td>
-      <td>${inp(c.ratio,'number','ratio',`updateField('cedears',${c.id},'ratio',+this.value)`)}</td>
       <td>${cc(formatMoney(mv))}</td>
       <td><input type="date" class="date-edit" value="${c.fechaIngreso||''}" onchange="updateField('cedears',${c.id},'fechaIngreso',this.value);renderCedears()"></td>
       <td>${cc(fPct(rs))}</td>
@@ -933,7 +933,7 @@ function addRow(type) {
   const today = new Date().toISOString().split('T')[0];
   if(type==='bonos')    state.bonos.push({ id:nextId(state.bonos),    ticker:'',desc:'',        carteras:[], nominal:0,  pCompra:0,precio:0,tir:0,duration:0,venc:today,fechaIngreso:today,rendInception:0 });
   if(type==='acciones') state.acciones.push({ id:nextId(state.acciones), ticker:'',empresa:'',sector:'', carteras:[], cantidad:0, pCompra:0,pActual:0,target:0,fechaIngreso:today,rendInception:0 });
-  if(type==='cedears')  state.cedears.push({ id:nextId(state.cedears),  ticker:'',subyacente:'',tipo:'CEDEAR', carteras:[], cantidad:0, pCompra:0,pActual:0,target:0,ratio:10,fechaIngreso:today,rendInception:0 });
+  if(type==='cedears')  state.cedears.push({ id:nextId(state.cedears),  ticker:'',subyacente:'',tipo:'Acción', carteras:[], cantidad:0, pCompra:0,pActual:0,target:0,ratio:10,fechaIngreso:today,rendInception:0 });
   renderTable(type);
 }
 
@@ -942,15 +942,19 @@ function addRow(type) {
 const PX_LAST_KEY = 'px_last_refresh_v1';
 const PX_STALE_MS = 4 * 3600 * 1000;
 function todayISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
-// CEDEARs/ETFs: se valúan en US$ sobre el subyacente (misma base que el Screener US).
-// Bonos y acciones argentinas: pesos, con sufijo .BA.
+// TODO EN US$ (sin pesos ni tipo de cambio).
+// Acciones y ETFs del exterior: precio en EE.UU. (SPY, AAPL…), igual que el Screener US.
+// Acciones argentinas: su ADR en EE.UU. (GGAL, YPF, PAM…). Bonos: la línea en dólares (AL30 -> AL30D.BA, precio por 100 VN).
+const AR_ADR = { YPFD:'YPF', PAMP:'PAM', TGSU2:'TGS', TGNO4:'TGS', CRES:'CRESY', IRSA:'IRS', TXAR:'TX', EDN:'EDN', GGAL:'GGAL', BMA:'BMA', SUPV:'SUPV', LOMA:'LOMA', CEPU:'CEPU', BBAR:'BBAR', VIST:'VIST', MELI:'MELI', BIOX:'BIOX' };
+function usSymbol(ticker) { return (ticker || '').trim().toUpperCase().replace(/\s+/g, '').replace(/\.BA$/, '').replace(/\./g, '-'); }   // BRK.B -> BRK-B
 function pxSymbol(ticker, type) {
-  const t = (ticker || '').trim().toUpperCase().replace(/\s+/g, '');
+  const t = usSymbol(ticker);
   if (!t) return null;
-  if (type === 'cedears') return t.replace(/\.BA$/, '').replace(/\./g, '-');   // BRK.B -> BRK-B
-  return t.endsWith('.BA') ? t : t + '.BA';
+  if (type === 'cedears') return t;
+  if (type === 'acciones') return AR_ADR[t] || t;
+  const b = t.replace(/D$/, '');                                    // bonos: AL30 / AL30D -> AL30D.BA
+  return b + 'D.BA';
 }
-function fxC() { return state.fx > 0 ? state.fx : 1; }   // tipo de cambio para llevar los CEDEARs/ETFs (US$) a pesos
 function pxStatus(type, msg, cls) {
   const el = document.getElementById('pxStatus-' + type);
   if (!el) return;
@@ -999,19 +1003,16 @@ async function autoFillPrices(type, ids, opts = {}) {
   let ok = 0; const fail = [];
   for (const r of rows) {
     const k = keyOf(r), res = results[k];
-    // Precio actual: para CEDEARs/acciones US se usa el del Screener US si está cargado (misma cifra que ves allá)
-    const sd = type === 'cedears' ? stockData[(r.ticker || '').trim().toUpperCase().replace(/\./g, '-')] : null;
-    const scr = sd && sd.status === 'ok' && sd.price ? sd.price : null;
-    if (!res && scr == null) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'})`); continue; }
-    if (scr != null) { r[cur] = pxRound(scr); r.pxDate = todayISO(); }
+    // Acciones: el Screener US (si ya cargaste datos) manda en precio actual y target, así coincide con lo que ves allá
+    const sd = type !== 'bonos' ? stockData[pxSymbol(r.ticker, type)] : null;
+    const scr = sd && sd.status === 'ok' && sd.price ? sd : null;
+    if (!res && !scr) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'} · ${pxSymbol(r.ticker, type)})`); debugLog(`  precio ${r.ticker}: ${k} → ${errors[k] || 'sin dato'}`, 'warn'); continue; }
+    if (scr) { r[cur] = pxRound(scr.price); r.pxDate = todayISO(); if (scr.target && !r.targetManual) { r.target = pxRound(scr.target); r.targetAuto = true; } }
     else if (res.current != null) { r[cur] = pxRound(res.current); r.pxDate = res.currentDay; }
-    if (!res) { ok++; continue; }
-    // filas auto-completadas con la versión anterior (pesos .BA) se recalculan en US$
-    if (res.fromPrice != null && (opts.forceCompra || !r.pCompra || r.pCompraAuto)) {
+    if (res && res.fromPrice != null && (opts.forceCompra || !r.pCompra || r.pCompraAuto)) {
       r.pCompra = pxRound(res.fromPrice); r.pCompraAuto = true; r.pCompraDay = res.fromDay;
     }
-    r.pxVer = 2;
-    if (r._tgtUp != null && r[cur]) { r.target = pxRound(r[cur] * (1 + r._tgtUp / 100)); delete r._tgtUp; }
+    r.pxVer = 4;
     ok++;
   }
   renderTable(type); renderDashboardLazy(); persistQuiet();
@@ -1026,26 +1027,14 @@ async function refreshAllPrices(manual) {
 }
 function renderResumenIfVisible() { if (document.getElementById('tab-resumen')?.classList.contains('active')) renderResumen(); }
 
-function renderFxInputs() { document.querySelectorAll('.fx-input').forEach(i => i.value = state.fx > 0 ? state.fx : ''); }
-function setFx(v) {
-  const n = parseFloat(String(v).replace(',', '.'));
-  state.fx = n > 0 ? n : 0;
-  renderFxInputs(); renderCedears(); renderDashboardLazy(); persistQuiet(); renderResumenIfVisible();
-}
-async function fetchFxOficial() {
-  if (!NETLIFY_TARGET_FN) { alert('Disponible desde tu sitio de Netlify'); return; }
-  const { results, errors } = await fetchPxMap([`ARS=X@${todayISO()}`]);
-  const r = results[`ARS=X@${todayISO()}`];
-  if (!r || !r.current) { alert('No se pudo traer el dólar oficial: ' + (errors[`ARS=X@${todayISO()}`] || 'sin dato')); return; }
-  setFx(r.current.toFixed(2));
-}
 // Al editar ticker / fecha de ingreso → completar precios de esa fila
 const _updateFieldBase = updateField;
 updateField = function(type, id, field, value) {
   _updateFieldBase(type, id, field, value);
   const it = state[type].find(x => x.id === id);
   if (!it) return;
-  if (field === 'pCompra') it.pCompraAuto = false;                        // lo tocó el usuario: no se pisa solo
+  if (field === 'pCompra') it.pCompraAuto = false;
+  if (field === 'target') { it.targetManual = true; it.targetAuto = false; }                        // lo tocó el usuario: no se pisa solo
   if (field === 'ticker' || field === 'fechaIngreso') {
     clearTimeout(it._pxT);
     it._pxT = setTimeout(() => { autoFillPrices(type, [id]); }, 500);
@@ -1100,7 +1089,7 @@ function renderDashboard() {
 
   document.getElementById('stat-aum').textContent = formatMoney(aum);
   document.getElementById('stat-pos').textContent = state.bonos.length+state.acciones.length+state.cedears.length;
-  document.getElementById('stat-pos-sub').textContent = `${state.bonos.length} bonos · ${state.acciones.length} acc · ${state.cedears.length} CEDEARs`;
+  document.getElementById('stat-pos-sub').textContent = `${state.bonos.length} bonos · ${state.acciones.length} acc · ${state.cedears.length} ext.`;
 
   const rfTotal = state.bonos.reduce((s,b)=>s+bonoValue(b),0);
   const rvTotal = aum-rfTotal;
@@ -1128,12 +1117,12 @@ function renderDashboard() {
     const vals=[
       state.bonos.reduce((s,b)=>s+bonoValue(b),0),
       state.acciones.reduce((s,a)=>s+accionValue(a),0),
-      state.cedears.filter(c=>c.tipo==='CEDEAR').reduce((s,c)=>s+cedearValue(c),0),
+      state.cedears.filter(c=>c.tipo!=='ETF').reduce((s,c)=>s+cedearValue(c),0),
       state.cedears.filter(c=>c.tipo==='ETF').reduce((s,c)=>s+cedearValue(c),0),
     ];
     CI['tipo'] = new Chart(tipoCvs, {
       type:'bar',
-      data:{ labels:['Renta Fija','Acciones AR','CEDEARs','ETFs'], datasets:[{
+      data:{ labels:['Renta Fija','Acciones AR','Acciones exterior','ETFs'], datasets:[{
         data:vals, borderRadius:4, borderWidth:1,
         backgroundColor:['rgba(91,156,246,0.7)','rgba(62,207,142,0.7)','rgba(155,114,242,0.7)','rgba(245,167,66,0.7)'],
         borderColor:['#5b9cf6','#3ecf8e','#9b72f2','#f5a742']
@@ -1313,8 +1302,8 @@ function buildPositions() {
     ra: rendAnual(a.pCompra, a.pActual, a.fechaIngreso), days: days(a.fechaIngreso),
     upTarget: a.target && a.pActual ? (a.target / a.pActual - 1) * 100 : null, pxDate: a.pxDate }));
   state.cedears.forEach(c => rows.push({
-    kind: c.tipo === 'ETF' ? 'ETFs' : 'CEDEARs', type: 'cedears', ticker: c.ticker || '—', name: c.subyacente || '', carteras: c.carteras || [],
-    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0) * fxC(), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
+    kind: c.tipo === 'ETF' ? 'ETFs' : 'Acciones ext.', type: 'cedears', ticker: c.ticker || '—', name: c.subyacente || '', carteras: c.carteras || [],
+    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
     ra: rendAnual(c.pCompra, c.pActual, c.fechaIngreso), days: days(c.fechaIngreso),
     upTarget: c.target && c.pActual ? (c.target / c.pActual - 1) * 100 : null, pxDate: c.pxDate }));
   rows.forEach(r => {
@@ -1349,7 +1338,7 @@ function renderResumen() {
   const total = rows.reduce((q, r) => q + r.value, 0);
   const kpis = document.getElementById('rg-kpis');
   if (!rows.length || total <= 0) {
-    kpis.innerHTML = '<div class="rg-empty">Todavía no hay posiciones con valor. Cargá bonos, acciones o CEDEARs/ETFs y volvé acá.</div>';
+    kpis.innerHTML = '<div class="rg-empty">Todavía no hay posiciones con valor. Cargá bonos, acciones o ETFs y volvé acá.</div>';
     ['rg-alerts','rg-carteras','rg-consenso','rg-overlap'].forEach(id => document.getElementById(id).innerHTML = '');
     document.getElementById('body-resumen').innerHTML = ''; document.getElementById('rg-thead').innerHTML = '';
     ['rg-chart-class','rg-chart-pnl','rg-chart-lt'].forEach(destroyChart);
@@ -1390,7 +1379,6 @@ function renderResumen() {
   if (top5 / total > 0.6) A('warn', '🎯', `Las 5 posiciones mayores suman ${(top5 / total * 100).toFixed(0)}% del patrimonio.`);
   lt.list.filter(x => x.tot / total > 0.15 && x.via > 0).slice(0, 3).forEach(x =>
     A('warn', '🔁', `Exposición real a <b>${esc(x.t)}</b>: ${(x.tot / total * 100).toFixed(1)}% (directo ${(x.direct / total * 100).toFixed(1)}% + vía ETFs ${(x.via / total * 100).toFixed(1)}%).`));
-  if (state.cedears.length && !(state.fx > 0)) A('warn', '💱', 'CEDEARs/ETFs están en <b>US$</b> y bonos/acciones AR en <b>pesos</b>: cargá el <b>TC US$→$</b> (arriba) para consolidar el patrimonio en pesos.');
   const noPrice = rows.filter(r => !r.hasPrice).map(r => r.ticker), noCost = rows.filter(r => r.hasPrice && !r.hasCost).map(r => r.ticker);
   if (noPrice.length) A('bad', '❗', `Sin precio actual: <b>${noPrice.map(esc).join(', ')}</b> — valuadas en $0. Usá “Actualizar precios”.`);
   if (noCost.length) A('info', 'ℹ️', `Sin precio de compra (no entran en el resultado): ${noCost.map(esc).join(', ')}.`);
@@ -1463,7 +1451,7 @@ function renderResumen() {
   const cr = rows.filter(r => r.cons).sort((a, b) => b.value - a.value);
   document.getElementById('rg-consenso').innerHTML = cr.length ? `<table class="input-table" style="min-width:620px"><thead><tr><th>Ticker</th><th>% cartera</th><th>Precio US$</th><th>Target US$</th><th>Upside</th><th>Rating</th><th>Analistas</th><th>P/E</th><th>ROE</th></tr></thead><tbody>` +
     cr.map(r => { const c = r.cons; return `<tr style="cursor:pointer" onclick="openStockPanel('${esc(c.t)}')"><td class="mono" style="font-weight:600">${esc(r.ticker)}</td><td class="mono">${(r.value / total * 100).toFixed(1)}%</td><td class="mono">${c.price != null ? c.price.toFixed(2) : '—'}</td><td class="mono">${c.target != null ? c.target.toFixed(2) : '—'}</td><td class="mono ${pcls(c.upside)}">${fmtPctS(c.upside)}</td><td>${esc(c.rating || '—')}</td><td class="mono">${c.analysts ?? '—'}</td><td class="mono">${c.pe != null ? c.pe.toFixed(1) : '—'}</td><td class="mono">${c.roe != null ? c.roe.toFixed(1) + '%' : '—'}</td></tr>`; }).join('') + '</tbody></table>'
-    : '<div class="rg-empty">Ninguna de tus posiciones coincide con datos cargados del Screener. Entrá a “Screener US” y apretá “Cargar datos”: acá aparecerá el consenso de cada CEDEAR/acción que tengas.</div>';
+    : '<div class="rg-empty">Ninguna de tus posiciones coincide con datos cargados del Screener. Entrá a “Screener US” y apretá “Cargar datos”: acá aparecerá el consenso de cada acción que tengas.</div>';
 
   // ── Tabla de posiciones (ordenable)
   const cols = [
@@ -1498,16 +1486,21 @@ function saveAll() {
     setTimeout(()=>btn.textContent='💾 Guardar',1500);
   } catch(e){ alert('Error al guardar: '+e.message); }
 }
+function migrateTipos() {
+  let etfs = null; try { etfs = new Set(ETF_DATABASE.map(e => e.t)); } catch(e) {}   // ETF_DATABASE se define más abajo
+  (state.cedears||[]).forEach(c => {
+    if (c.tipo === 'CEDEAR') c.tipo = (etfs && etfs.has((c.ticker||'').toUpperCase())) ? 'ETF' : 'Acción';
+  });
+}
 function loadSaved() {
-  try { const s=localStorage.getItem('pmgr_v21'); if(s){Object.assign(state,JSON.parse(s));return true;} } catch(e){}
+  try { const s=localStorage.getItem('pmgr_v21'); if(s){Object.assign(state,JSON.parse(s));migrateTipos();return true;} } catch(e){}
   return false;
 }
 
 // ═══════════════ INIT
-if(!loadSaved()) loadSampleData();
+if(!loadSaved()) { loadSampleData(); migrateTipos(); }
 setDateUI();
 updateBadges();
-setTimeout(renderFxInputs, 0);
 setTimeout(renderDashboard,100);
 
 
@@ -3704,7 +3697,7 @@ function openStockPanel(ticker) {
     <div class="pm-integration" style="margin-top:14px">
       <div class="label">→ Agregar a tu cartera</div>
       <div class="btn-row">
-        <button class="btn-ghost" onclick="addStockToCedears('${d.t}')">+ Agregar como CEDEAR/ETF</button>
+        <button class="btn-ghost" onclick="addStockToCedears('${d.t}')">+ Agregar al portfolio</button>
         <button class="btn-ghost" onclick="copyStockRow('${d.t}')">📋 Copiar fila</button>
       </div>
     </div>
@@ -4090,7 +4083,7 @@ function openEtfPanel(ticker) {
     <div class="pm-integration">
       <div class="label">→ Agregar a tu cartera</div>
       <div class="btn-row">
-        <button class="btn-ghost" onclick="addEtfToCedears('${etf.t}')">+ Agregar como CEDEAR/ETF</button>
+        <button class="btn-ghost" onclick="addEtfToCedears('${etf.t}')">+ Agregar al portfolio</button>
         <button class="btn-ghost" onclick="copyEtfRow('${etf.t}')">📋 Copiar fila</button>
       </div>
     </div>
@@ -4122,7 +4115,7 @@ function addStockToCedears(ticker) {
     id: nextId(state.cedears),
     ticker: d.t,
     subyacente: d.n,
-    tipo: 'CEDEAR',
+    tipo: 'Acción',
     carteras: state.carteras.length ? [state.carteras[0].id] : [],
     cantidad: 0,
     pCompra: 0,
@@ -4138,7 +4131,7 @@ function addStockToCedears(ticker) {
   autoFillPrices('cedears', [newRow.id]);
   closePanel();
   switchTab('cedears', document.querySelector('[data-tab="cedears"]'));
-  alert(`✓ ${ticker} agregado a CEDEARs/ETFs.\\n\\nCompletá los campos Cantidad y P.Compra para que se calculen rendimientos.`);
+  alert(`✓ ${ticker} agregado a Acciones/ETFs exterior.\\n\\nCompletá los campos Cantidad y P.Compra para que se calculen rendimientos.`);
 }
 function addEtfToCedears(ticker) {
   const etf = ETF_DATABASE.find(e => e.t === ticker);
@@ -4164,7 +4157,7 @@ function addEtfToCedears(ticker) {
   closeEtfPanel();
   autoFillPrices('cedears', [newRow.id]);
   switchTab('cedears', document.querySelector('[data-tab="cedears"]'));
-  alert(`✓ ${ticker} agregado a CEDEARs/ETFs.`);
+  alert(`✓ ${ticker} agregado a Acciones/ETFs exterior.`);
 }
 function copyStockRow(ticker) {
   const d = stockData[ticker];
@@ -4191,7 +4184,7 @@ function openImportFromScreenerModal() {
   for (const tk of list2) {
     if (stockData[tk]) { addStockToCedears(tk); added++; }
   }
-  if (added) alert(`✓ ${added} CEDEARs agregados`);
+  if (added) alert(`✓ ${added} acciones agregadas`);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -4214,6 +4207,7 @@ window.switchTab = function(id, btn) {
 // Init on load
 function initScreenerUI() {
   initStockData();
+  migrateTipos(); renderCedears();
   // Restore saved keys
   try {
     const k1 = localStorage.getItem(FINNHUB_KEY);
