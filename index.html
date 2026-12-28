@@ -387,9 +387,9 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <!-- CEDEARS -->
   <div class="tab-panel" id="tab-cedears">
     <div class="section-header">
-      <div><div class="section-title">CEDEARs / ETFs</div><div class="section-sub">Precios en US$ del subyacente (la misma base que el Screener US); el TC los convierte a pesos. Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
+      <div><div class="section-title">CEDEARs / ETFs</div><div class="section-sub">Precios en pesos (cotización del CEDEAR/ETF en BYMA). El target se calcula aplicando el upside del consenso del Screener US. Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-        <span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text2)" title="Los CEDEARs/ETFs se cargan en US$ (precio del subyacente, igual que el Screener). Este tipo de cambio los convierte a pesos para sumarlos con bonos y acciones argentinas.">TC US$→$<input class="inp number fx-input" style="width:80px" placeholder="ej. 1200" onchange="setFx(this.value)"><button class="btn-ghost" onclick="fetchFxOficial()" style="padding:4px 8px" title="Trae el dólar oficial de Yahoo (ARS=X). Si usás CCL, escribilo a mano.">oficial</button></span>
+        <span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--text2)" title="Solo se usa para ESTIMAR el precio de un CEDEAR/ETF que Yahoo no cotiza en BYMA: precio US$ × TC ÷ ratio (completá la columna Ratio).">TC (CCL) para estimar<input class="inp number fx-input" style="width:80px" placeholder="ej. 1200" onchange="setFx(this.value)"><button class="btn-ghost" onclick="fetchFxOficial()" style="padding:4px 8px" title="Trae el dólar oficial de Yahoo (ARS=X). Para mayor precisión escribí el CCL.">oficial</button></span>
         <button class="btn-ghost" onclick="autoFillPrices('cedears',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><button class="btn-ghost" onclick="if(confirm('Esto reemplaza TODOS los precios de compra de esta pestaña por el cierre del día de ingreso, incluso los que cargaste a mano. ¿Seguir?'))autoFillPrices('cedears',null,{forceCompra:true})" title="Pisa también los precios de compra cargados a mano">↺ Recalcular compras</button><span id="pxStatus-cedears" style="font-size:11px;align-self:center;max-width:360px"></span>
         <button class="btn-ghost" onclick="openImportFromScreenerModal()">📥 Importar del Screener</button>
         <button class="btn-add" onclick="addRow('cedears')">＋ Agregar CEDEAR/ETF</button>
@@ -399,7 +399,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
       <table class="input-table">
         <thead><tr>
           <th>Ticker</th><th>Subyacente</th><th>Tipo</th><th>Carteras</th>
-          <th>Cant.</th><th>P.Compra US$</th><th>P.Actual US$</th><th>Target US$</th><th>Upside%</th><th>Ratio</th><th>Mkt Value</th>
+          <th>Cant.</th><th>P.Compra</th><th>P.Actual</th><th>Target</th><th>Upside%</th><th>Ratio</th><th>Mkt Value</th>
           <th>F.Ingreso</th><th>Rend.%</th><th>Anual.%</th><th>Inception%</th>
           <th></th>
         </tr></thead>
@@ -704,7 +704,7 @@ function loadSampleData() {
 // ═══════════════ CALC
 function bonoValue(b)   { return b.nominal && b.precio ? (b.nominal * b.precio) / 100 : 0; }
 function accionValue(a) { return (a.cantidad||0) * (a.pActual||0); }
-function cedearValue(c) { return (c.cantidad||0) * (c.pActual||0) * fxC(); }
+function cedearValue(c) { return (c.cantidad||0) * (c.pActual||0); }
 
 function rendSimple(pC, pA) {
   if(!pC || pC===0) return 0;
@@ -942,15 +942,15 @@ function addRow(type) {
 const PX_LAST_KEY = 'px_last_refresh_v1';
 const PX_STALE_MS = 4 * 3600 * 1000;
 function todayISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
-// CEDEARs/ETFs: se valúan en US$ sobre el subyacente (misma base que el Screener US).
-// Bonos y acciones argentinas: pesos, con sufijo .BA.
-function pxSymbol(ticker, type) {
+// Todo se valúa en pesos, como lo ves en tu broker: CEDEARs/ETFs/acciones/bonos con sufijo .BA.
+// Si Yahoo no tiene la cotización .BA de un CEDEAR, se estima con el subyacente US$ × TC ÷ ratio (solo precio actual).
+function pxSymbol(ticker) {
   const t = (ticker || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!t) return null;
-  if (type === 'cedears') return t.replace(/\.BA$/, '').replace(/\./g, '-');   // BRK.B -> BRK-B
-  return t.endsWith('.BA') ? t : t + '.BA';
+  return t.endsWith('.BA') ? t : t.replace(/\./g, '') + '.BA';       // BRK.B -> BRKB.BA
 }
-function fxC() { return state.fx > 0 ? state.fx : 1; }   // tipo de cambio para llevar los CEDEARs/ETFs (US$) a pesos
+function usSymbol(ticker) { return (ticker || '').trim().toUpperCase().replace(/\.BA$/, '').replace(/\./g, '-'); }   // BRK.B -> BRK-B (Yahoo/Screener US)
+function fxC() { return 1; }
 function pxStatus(type, msg, cls) {
   const el = document.getElementById('pxStatus-' + type);
   if (!el) return;
@@ -988,36 +988,56 @@ async function fetchPxMap(keys) {
 
 // ids = null → todas las filas del tipo. forceCompra = pisa también un P.Compra cargado a mano.
 async function autoFillPrices(type, ids, opts = {}) {
-  const rows = state[type].filter(r => (!ids || ids.includes(r.id)) && pxSymbol(r.ticker, type));
+  const rows = state[type].filter(r => (!ids || ids.includes(r.id)) && pxSymbol(r.ticker));
   if (!NETLIFY_TARGET_FN) { pxStatus(type, 'Precios automáticos: disponibles desde tu sitio de Netlify', 'err'); return { ok: 0, fail: 0 }; }
   if (!rows.length) { pxStatus(type, 'Sin filas con ticker para actualizar'); return { ok: 0, fail: 0 }; }
   pxStatus(type, `Actualizando ${rows.length} precio${rows.length > 1 ? 's' : ''}…`);
   const today = todayISO();
-  const keyOf = (r) => `${pxSymbol(r.ticker, type)}@${(r.fechaIngreso && r.fechaIngreso <= today) ? r.fechaIngreso : today}`;
+  const keyOf = (r) => `${pxSymbol(r.ticker)}@${(r.fechaIngreso && r.fechaIngreso <= today) ? r.fechaIngreso : today}`;
   const { results, errors } = await fetchPxMap([...new Set(rows.map(keyOf))]);
   const cur = type === 'bonos' ? 'precio' : 'pActual';
-  let ok = 0; const fail = [];
+
+  // CEDEARs/ETFs sin cotización .BA: se intenta estimar con el subyacente en US$ (solo si hay ratio y TC)
+  let usRes = {};
+  const missing = type === 'cedears' ? rows.filter(r => !results[keyOf(r)]?.current) : [];
+  if (missing.length && state.fx > 0) {
+    const need = missing.filter(r => !(stockData[usSymbol(r.ticker)]?.status === 'ok'));
+    if (need.length) usRes = (await fetchPxMap([...new Set(need.map(r => `${usSymbol(r.ticker)}@${todayISO()}`))])).results;
+  }
+
+  let ok = 0, est = 0; const fail = [];
   for (const r of rows) {
     const k = keyOf(r), res = results[k];
-    // Precio actual: para CEDEARs/acciones US se usa el del Screener US si está cargado (misma cifra que ves allá)
-    const sd = type === 'cedears' ? stockData[(r.ticker || '').trim().toUpperCase().replace(/\./g, '-')] : null;
-    const scr = sd && sd.status === 'ok' && sd.price ? sd.price : null;
-    if (!res && scr == null) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'})`); continue; }
-    if (scr != null) { r[cur] = pxRound(scr); r.pxDate = todayISO(); }
-    else if (res.current != null) { r[cur] = pxRound(res.current); r.pxDate = res.currentDay; }
-    if (!res) { ok++; continue; }
-    // filas auto-completadas con la versión anterior (pesos .BA) se recalculan en US$
-    if (res.fromPrice != null && (opts.forceCompra || !r.pCompra || r.pCompraAuto)) {
+    let price = res?.current ?? null, day = res?.currentDay ?? null, estimated = false;
+    if (price == null && type === 'cedears') {
+      const ratio = +r.ratio;
+      const usd = stockData[usSymbol(r.ticker)]?.status === 'ok' ? stockData[usSymbol(r.ticker)].price : usRes[`${usSymbol(r.ticker)}@${todayISO()}`]?.current;
+      if (usd && state.fx > 0 && ratio > 1) { price = usd * state.fx / ratio; day = todayISO(); estimated = true; }
+      else {
+        const why = errors[k] || 'sin cotización .BA';
+        fail.push(`${r.ticker} (${why}${ratio > 1 && state.fx > 0 ? '' : ' — cargá Ratio y TC para estimarlo'})`);
+        debugLog(`  precio ${r.ticker}: ${k} → ${why}`, 'warn');
+        continue;
+      }
+    }
+    if (price == null) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'})`); debugLog(`  precio ${r.ticker}: ${k} → ${errors[k] || 'sin dato'}`, 'warn'); continue; }
+    r[cur] = pxRound(price); r.pxDate = day; r.pxEst = estimated;
+    if (estimated) est++;
+    if (res?.fromPrice != null && (opts.forceCompra || !r.pCompra || r.pCompraAuto)) {
       r.pCompra = pxRound(res.fromPrice); r.pCompraAuto = true; r.pCompraDay = res.fromDay;
     }
-    r.pxVer = 2;
-    if (r._tgtUp != null && r[cur]) { r.target = pxRound(r[cur] * (1 + r._tgtUp / 100)); delete r._tgtUp; }
+    r.pxVer = 3;
+    // Target en pesos coherente con el precio: se aplica el % de upside del consenso del Screener US
+    if (type === 'cedears') {
+      const sd = stockData[usSymbol(r.ticker)];
+      if (sd && sd.status === 'ok' && sd.upside != null && !r.targetManual) { r.target = pxRound(r[cur] * (1 + sd.upside / 100)); r.targetAuto = true; }
+    }
     ok++;
   }
   renderTable(type); renderDashboardLazy(); persistQuiet();
   try { localStorage.setItem(PX_LAST_KEY, String(Date.now())); } catch(e) {}
   const hh = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-  pxStatus(type, `✓ ${ok} actualizado${ok !== 1 ? 's' : ''} (${hh})` + (fail.length ? ` · sin dato: ${fail.join(', ')}` : ''), fail.length ? 'err' : 'ok');
+  pxStatus(type, `✓ ${ok} actualizado${ok !== 1 ? 's' : ''}${est ? ` (${est} estimado${est > 1 ? 's' : ''})` : ''} (${hh})` + (fail.length ? ` · sin dato: ${fail.join(', ')}` : ''), fail.length ? 'err' : 'ok');
   return { ok, fail: fail.length };
 }
 async function refreshAllPrices(manual) {
@@ -1045,7 +1065,8 @@ updateField = function(type, id, field, value) {
   _updateFieldBase(type, id, field, value);
   const it = state[type].find(x => x.id === id);
   if (!it) return;
-  if (field === 'pCompra') it.pCompraAuto = false;                        // lo tocó el usuario: no se pisa solo
+  if (field === 'pCompra') it.pCompraAuto = false;
+  if (field === 'target') { it.targetManual = true; it.targetAuto = false; }                        // lo tocó el usuario: no se pisa solo
   if (field === 'ticker' || field === 'fechaIngreso') {
     clearTimeout(it._pxT);
     it._pxT = setTimeout(() => { autoFillPrices(type, [id]); }, 500);
@@ -1314,7 +1335,7 @@ function buildPositions() {
     upTarget: a.target && a.pActual ? (a.target / a.pActual - 1) * 100 : null, pxDate: a.pxDate }));
   state.cedears.forEach(c => rows.push({
     kind: c.tipo === 'ETF' ? 'ETFs' : 'CEDEARs', type: 'cedears', ticker: c.ticker || '—', name: c.subyacente || '', carteras: c.carteras || [],
-    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0) * fxC(), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
+    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
     ra: rendAnual(c.pCompra, c.pActual, c.fechaIngreso), days: days(c.fechaIngreso),
     upTarget: c.target && c.pActual ? (c.target / c.pActual - 1) * 100 : null, pxDate: c.pxDate }));
   rows.forEach(r => {
@@ -1390,7 +1411,6 @@ function renderResumen() {
   if (top5 / total > 0.6) A('warn', '🎯', `Las 5 posiciones mayores suman ${(top5 / total * 100).toFixed(0)}% del patrimonio.`);
   lt.list.filter(x => x.tot / total > 0.15 && x.via > 0).slice(0, 3).forEach(x =>
     A('warn', '🔁', `Exposición real a <b>${esc(x.t)}</b>: ${(x.tot / total * 100).toFixed(1)}% (directo ${(x.direct / total * 100).toFixed(1)}% + vía ETFs ${(x.via / total * 100).toFixed(1)}%).`));
-  if (state.cedears.length && !(state.fx > 0)) A('warn', '💱', 'CEDEARs/ETFs están en <b>US$</b> y bonos/acciones AR en <b>pesos</b>: cargá el <b>TC US$→$</b> (arriba) para consolidar el patrimonio en pesos.');
   const noPrice = rows.filter(r => !r.hasPrice).map(r => r.ticker), noCost = rows.filter(r => r.hasPrice && !r.hasCost).map(r => r.ticker);
   if (noPrice.length) A('bad', '❗', `Sin precio actual: <b>${noPrice.map(esc).join(', ')}</b> — valuadas en $0. Usá “Actualizar precios”.`);
   if (noCost.length) A('info', 'ℹ️', `Sin precio de compra (no entran en el resultado): ${noCost.map(esc).join(', ')}.`);
@@ -4126,8 +4146,8 @@ function addStockToCedears(ticker) {
     carteras: state.carteras.length ? [state.carteras[0].id] : [],
     cantidad: 0,
     pCompra: 0,
-    pActual: d.price || 0,      // US$, igual que el Screener
-    target: d.target || 0,
+    pActual: 0,                 // se completa en pesos con la cotización .BA
+    target: 0,                  // se calcula con el upside del consenso
     ratio: 1,
     fechaIngreso: today,
     rendInception: 0,
