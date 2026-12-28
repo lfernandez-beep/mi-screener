@@ -347,7 +347,8 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <div class="tab-panel" id="tab-bonos">
     <div class="section-header">
       <div><div class="section-title">Renta Fija — Bonos</div><div class="section-sub">Rendimiento % y anualizado calculados automáticamente desde precio de compra/actual.</div></div>
-      <button class="btn-add" onclick="addRow('bonos')">＋ Agregar bono</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost" onclick="autoFillPrices('bonos',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><span id="pxStatus-bonos" style="font-size:11px;align-self:center;max-width:360px"></span>
+      <button class="btn-add" onclick="addRow('bonos')">＋ Agregar bono</button></div>
     </div>
     <div class="input-card">
       <table class="input-table">
@@ -367,7 +368,8 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <div class="tab-panel" id="tab-acciones">
     <div class="section-header">
       <div><div class="section-title">Acciones Argentinas</div><div class="section-sub">Rendimiento % y anualizado calculados automáticamente.</div></div>
-      <button class="btn-add" onclick="addRow('acciones')">＋ Agregar acción</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost" onclick="autoFillPrices('acciones',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><span id="pxStatus-acciones" style="font-size:11px;align-self:center;max-width:360px"></span>
+      <button class="btn-add" onclick="addRow('acciones')">＋ Agregar acción</button></div>
     </div>
     <div class="input-card">
       <table class="input-table">
@@ -386,7 +388,8 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   <div class="tab-panel" id="tab-cedears">
     <div class="section-header">
       <div><div class="section-title">CEDEARs / ETFs</div><div class="section-sub">Rendimiento % y anualizado calculados automáticamente. Tip: click en el ticker para ver análisis del screener.</div></div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn-ghost" onclick="autoFillPrices('cedears',null,{forceCompra:false})" title="Trae el precio de hoy y, si falta, el de compra a la fecha de ingreso">🔄 Actualizar precios</button><span id="pxStatus-cedears" style="font-size:11px;align-self:center;max-width:360px"></span>
         <button class="btn-ghost" onclick="openImportFromScreenerModal()">📥 Importar del Screener</button>
         <button class="btn-add" onclick="addRow('cedears')">＋ Agregar CEDEAR/ETF</button>
       </div>
@@ -409,7 +412,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
     <div class="section-header">
       <div>
         <div class="section-title">Screener US — Consenso de Analistas</div>
-        <div class="section-sub">501 tickers de NYSE/NASDAQ con target price, ratings y ratios fundamentales. Click en cualquier fila para análisis profundo.</div>
+        <div class="section-sub">710 tickers (NYSE/NASDAQ, incluyendo ADRs de Argentina y LatAm como MELI, YPF, GGAL, NU) con target price, ratings y ratios fundamentales. Click en cualquier fila para análisis profundo.</div>
       </div>
     </div>
 
@@ -522,7 +525,7 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
     <div class="section-header">
       <div>
         <div class="section-title">ETFs sugeridos para diversificar</div>
-        <div class="section-sub">588 ETFs cruzados contra las acciones con consenso Buy del screener. Click en cualquiera para ver holdings con ponderaciones.</div>
+        <div class="section-sub">813 ETFs cruzados contra las acciones con consenso Buy del screener. Click en cualquiera para ver holdings con ponderaciones.</div>
       </div>
     </div>
 
@@ -554,29 +557,44 @@ select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+x
   </div>
 
 
+  <div class="tab-panel" id="tab-resumen">
+    <style>
+      .rg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+      .rg-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:18px}
+      .rg-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+      .rg-box h4{font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;display:flex;justify-content:space-between;gap:8px}
+      .rg-box h4 small{color:var(--text3);text-transform:none;letter-spacing:0;font-weight:400}
+      .rg-alert{display:flex;gap:10px;padding:9px 12px;border-radius:8px;background:var(--bg3);margin-bottom:7px;font-size:12px;line-height:1.45;border-left:3px solid var(--text3)}
+      .rg-alert.warn{border-left-color:#f5a742}.rg-alert.bad{border-left-color:var(--red)}.rg-alert.ok{border-left-color:var(--green)}.rg-alert.info{border-left-color:#5b9cf6}
+      .rg-cart{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px}
+      .rg-cart .nm{font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+      .rg-cart .dot{width:9px;height:9px;border-radius:50%}
+      .rg-cart .row{display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;color:var(--text2)}
+      .rg-cart .row b{font-family:'DM Mono',monospace;font-weight:500;color:var(--text)}
+      .rg-bar{height:7px;border-radius:4px;background:var(--bg4);overflow:hidden;margin:2px 0 8px;display:flex}
+      .rg-th{cursor:pointer;user-select:none}.rg-th:hover{color:var(--gold2)}
+      .rg-empty{color:var(--text3);font-size:12px;padding:10px 0}
+    </style>
     <div class="section-header">
-      <div><div class="section-title">Resumen Global</div><div class="section-sub">Vista consolidada de todas las posiciones.</div></div>
+      <div><div class="section-title">Resumen Global</div><div class="section-sub">Patrimonio, resultado, riesgo de concentración, exposición real (incluyendo lo que tenés dentro de los ETFs) y consenso de analistas — todo en una vista.</div></div>
+      <button class="btn-ghost" onclick="refreshAllPrices(true)">🔄 Actualizar precios</button>
     </div>
-    <div class="charts-grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:20px;">
-      <div class="chart-card">
-        <h4>Renta Fija — por especie</h4>
-        <div class="chart-wrap" style="height:230px;"><canvas id="chart-bonos-pie"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h4>Acciones AR — por especie</h4>
-        <div class="chart-wrap" style="height:230px;"><canvas id="chart-acc-pie"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h4>CEDEARs/ETFs — por especie</h4>
-        <div class="chart-wrap" style="height:230px;"><canvas id="chart-ced-pie"></canvas></div>
-      </div>
+    <div id="rg-kpis" class="rg-kpis"></div>
+    <div class="rg-grid2">
+      <div class="rg-box"><h4>Alertas y puntos de atención</h4><div id="rg-alerts"></div></div>
+      <div class="rg-box"><h4>Por cartera</h4><div id="rg-carteras" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px"></div></div>
     </div>
+    <div class="rg-grid2">
+      <div class="rg-box"><h4>Asignación por clase de activo</h4><div style="height:250px"><canvas id="rg-chart-class"></canvas></div></div>
+      <div class="rg-box"><h4>Resultado por posición <small>% sobre el costo</small></h4><div style="height:250px"><canvas id="rg-chart-pnl"></canvas></div></div>
+    </div>
+    <div class="rg-grid2">
+      <div class="rg-box" style="grid-column:1/-1"><h4>Exposición real por empresa <small id="rg-lt-note"></small></h4><div style="height:360px"><canvas id="rg-chart-lt"></canvas></div><div id="rg-overlap" style="margin-top:10px"></div></div>
+    </div>
+    <div class="rg-box" style="margin-bottom:18px"><h4>Tus posiciones vs. consenso de analistas <small>datos del Screener US</small></h4><div id="rg-consenso" style="overflow-x:auto"></div></div>
     <div class="input-card">
-      <table class="input-table" style="min-width:700px;">
-        <thead><tr>
-          <th>Instrumento</th><th>Tipo</th><th>Carteras</th><th>Mkt Value</th><th>% Total</th>
-          <th>Rend.%</th><th>Anual.%</th><th>Inception%</th><th>Notas</th>
-        </tr></thead>
+      <table class="input-table" style="min-width:900px;">
+        <thead><tr id="rg-thead"></tr></thead>
         <tbody id="body-resumen"></tbody>
       </table>
     </div>
@@ -913,6 +931,97 @@ function addRow(type) {
   renderTable(type);
 }
 
+// ═══════════════ PRECIOS AUTOMÁTICOS (P.Compra a la fecha de ingreso · P.Actual de hoy)
+// Fuente: Yahoo Finance vía la Netlify Function. Los instrumentos locales cotizan con sufijo .BA (en pesos).
+const PX_LAST_KEY = 'px_last_refresh_v1';
+const PX_STALE_MS = 4 * 3600 * 1000;
+function todayISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function pxSymbol(ticker) {
+  const t = (ticker || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!t) return null;
+  return t.endsWith('.BA') ? t : t + '.BA';
+}
+function pxStatus(type, msg, cls) {
+  const el = document.getElementById('pxStatus-' + type);
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = cls === 'err' ? '#ff9a5f' : cls === 'ok' ? '#3ecf8e' : '#8a97a8';
+}
+function persistQuiet() { try { localStorage.setItem('pmgr_v21', JSON.stringify(state)); } catch(e) {} }
+const pxRound = (v) => Math.round(v * 100) / 100;
+
+async function fetchPxMap(keys) {
+  const results = {}, errors = {};
+  const chunks = [];
+  for (let i = 0; i < keys.length; i += 10) chunks.push(keys.slice(i, i + 10));
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const c = chunks[next++];
+      let j = null, lastErr = null;
+      for (let a = 0; a < 2 && !j; a++) {
+        try {
+          const r = await fetch(`${NETLIFY_TARGET_FN}?px=${c.map(encodeURIComponent).join(',')}`, { signal: AbortSignal.timeout(20000) });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          j = await r.json();
+          if (!j || typeof j.results !== 'object') throw new Error('Respuesta inesperada (¿función v1?)');
+        } catch(e) { lastErr = e; await sleep(600); }
+      }
+      if (!j) { c.forEach(k => errors[k] = lastErr?.message || 'error'); continue; }
+      Object.assign(results, j.results); Object.assign(errors, j.errors || {});
+      (j.pending || []).forEach(k => errors[k] = 'timeout');
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  return { results, errors };
+}
+
+// ids = null → todas las filas del tipo. forceCompra = pisa también un P.Compra cargado a mano.
+async function autoFillPrices(type, ids, opts = {}) {
+  const rows = state[type].filter(r => (!ids || ids.includes(r.id)) && pxSymbol(r.ticker));
+  if (!NETLIFY_TARGET_FN) { pxStatus(type, 'Precios automáticos: disponibles desde tu sitio de Netlify', 'err'); return { ok: 0, fail: 0 }; }
+  if (!rows.length) { pxStatus(type, 'Sin filas con ticker para actualizar'); return { ok: 0, fail: 0 }; }
+  pxStatus(type, `Actualizando ${rows.length} precio${rows.length > 1 ? 's' : ''}…`);
+  const today = todayISO();
+  const keyOf = (r) => `${pxSymbol(r.ticker)}@${(r.fechaIngreso && r.fechaIngreso <= today) ? r.fechaIngreso : today}`;
+  const { results, errors } = await fetchPxMap([...new Set(rows.map(keyOf))]);
+  const cur = type === 'bonos' ? 'precio' : 'pActual';
+  let ok = 0; const fail = [];
+  for (const r of rows) {
+    const k = keyOf(r), res = results[k];
+    if (!res) { fail.push(`${r.ticker} (${errors[k] || 'sin dato'})`); continue; }
+    if (res.current != null) { r[cur] = pxRound(res.current); r.pxDate = res.currentDay; }
+    if (res.fromPrice != null && (opts.forceCompra || !r.pCompra || r.pCompraAuto)) {
+      r.pCompra = pxRound(res.fromPrice); r.pCompraAuto = true; r.pCompraDay = res.fromDay;
+    }
+    if (r._tgtUp != null && r[cur]) { r.target = pxRound(r[cur] * (1 + r._tgtUp / 100)); delete r._tgtUp; }
+    ok++;
+  }
+  renderTable(type); renderDashboardLazy(); persistQuiet();
+  try { localStorage.setItem(PX_LAST_KEY, String(Date.now())); } catch(e) {}
+  const hh = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  pxStatus(type, `✓ ${ok} actualizado${ok !== 1 ? 's' : ''} (${hh})` + (fail.length ? ` · sin dato: ${fail.join(', ')}` : ''), fail.length ? 'err' : 'ok');
+  return { ok, fail: fail.length };
+}
+async function refreshAllPrices(manual) {
+  for (const t of ['bonos', 'acciones', 'cedears']) await autoFillPrices(t, null, {});
+  if (manual) renderResumenIfVisible();
+}
+function renderResumenIfVisible() { if (document.getElementById('tab-resumen')?.classList.contains('active')) renderResumen(); }
+
+// Al editar ticker / fecha de ingreso → completar precios de esa fila
+const _updateFieldBase = updateField;
+updateField = function(type, id, field, value) {
+  _updateFieldBase(type, id, field, value);
+  const it = state[type].find(x => x.id === id);
+  if (!it) return;
+  if (field === 'pCompra') it.pCompraAuto = false;                        // lo tocó el usuario: no se pisa solo
+  if (field === 'ticker' || field === 'fechaIngreso') {
+    clearTimeout(it._pxT);
+    it._pxT = setTimeout(() => { autoFillPrices(type, [id]); }, 500);
+  }
+};
+
 // ═══════════════ CHARTS
 const CI = {};
 function destroyChart(id) { if(CI[id]) { CI[id].destroy(); delete CI[id]; } }
@@ -1153,48 +1262,201 @@ function renderProfileCards() {
   });
 }
 
-// ═══════════════ RESUMEN
-function renderResumen() {
-  const all=[
-    ...state.bonos.map(b=>({ ticker:b.ticker,tipo:'Bono',carteras:b.carteras,value:bonoValue(b),
-      rs:rendSimple(b.pCompra,b.precio), ra:rendAnual(b.pCompra,b.precio,b.fechaIngreso),
-      rInc:b.rendInception, notas:`TIR ${b.tir}%` })),
-    ...state.acciones.map(a=>({ ticker:a.ticker,tipo:'Acción',carteras:a.carteras,value:accionValue(a),
-      rs:rendSimple(a.pCompra,a.pActual), ra:rendAnual(a.pCompra,a.pActual,a.fechaIngreso),
-      rInc:a.rendInception, notas:a.target?`Target: ${formatMoney(a.target)}`:'' })),
-    ...state.cedears.map(c=>({ ticker:c.ticker,tipo:c.tipo,carteras:c.carteras,value:cedearValue(c),
-      rs:rendSimple(c.pCompra,c.pActual), ra:rendAnual(c.pCompra,c.pActual,c.fechaIngreso),
-      rInc:c.rendInception, notas:c.target?`Target: ${formatMoney(c.target)}`:'' })),
-  ].sort((a,b)=>b.value-a.value);
+// ═══════════════ RESUMEN GLOBAL
+let resSort = { k: 'value', dir: -1 };
+const esc = (x) => String(x ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtPctS = (v, d=1) => v == null || isNaN(v) ? '—' : (v >= 0 ? '+' : '') + v.toFixed(d) + '%';
+const pcls = (v) => v == null || isNaN(v) ? '' : v >= 0 ? 'pos' : 'neg';
 
-  const total=all.reduce((s,i)=>s+i.value,0);
-  document.getElementById('body-resumen').innerHTML=all.map(i=>{
-    const pills=i.carteras.map(cid=>{
-      const c=state.carteras.find(x=>x.id===cid);
-      return c?`<span class="cartera-pill" style="background:${c.color}2a;border-color:${c.color};color:${c.color};cursor:default;">${c.nombre}</span>`:'';
-    }).join('');
-    return `<tr>
-      <td class="mono" style="font-weight:600;color:var(--text)">${i.ticker}</td>
-      <td><span class="tag ${i.tipo==='Bono'?'tag-rf':i.tipo==='ETF'?'tag-etf':'tag-rv'}">${i.tipo}</span></td>
-      <td><div class="cartera-pills" style="min-width:80px;">${pills}</div></td>
-      <td class="mono gold">${formatMoney(i.value)}</td>
-      <td class="mono">${total>0?(i.value/total*100).toFixed(1):0}%</td>
-      <td class="${pClass(i.rs)} mono">${fPct(i.rs)}</td>
-      <td class="${pClass(i.ra)} mono">${fPct(i.ra)}</td>
-      <td class="${pClass(i.rInc)} mono">${fPct(i.rInc)}</td>
-      <td style="color:var(--text3);font-size:11px;">${i.notas}</td>
-    </tr>`;
-  }).join('')+(all.length?`<tr class="totals-row"><td colspan="3"><strong>TOTAL</strong></td><td class="mono gold"><strong>${formatMoney(total)}</strong></td><td>100%</td><td colspan="4"></td></tr>`:'');
-
-  // Pies - ALL species shown
-  const bData=state.bonos.filter(b=>bonoValue(b)>0);
-  const aData=state.acciones.filter(a=>accionValue(a)>0);
-  const cData=state.cedears.filter(c=>cedearValue(c)>0);
-
-  makePie('chart-bonos-pie', bData.map(b=>b.ticker), bData.map(b=>bonoValue(b)), bData.map((_,i)=>PIE_PAL[i%PIE_PAL.length]));
-  makePie('chart-acc-pie',   aData.map(a=>a.ticker), aData.map(a=>accionValue(a)), aData.map((_,i)=>PIE_PAL[i%PIE_PAL.length]));
-  makePie('chart-ced-pie',   cData.map(c=>c.ticker), cData.map(c=>cedearValue(c)), cData.map((_,i)=>PIE_PAL[i%PIE_PAL.length]));
+function buildPositions() {
+  const today = todayISO();
+  const days = (f) => f ? Math.max(0, (new Date(today) - new Date(f)) / 86400000) : 0;
+  const rows = [];
+  state.bonos.forEach(b => rows.push({
+    kind: 'Renta Fija', type: 'bonos', ticker: b.ticker || '—', name: b.desc || '', carteras: b.carteras || [],
+    value: bonoValue(b), cost: (b.nominal || 0) * (b.pCompra || 0) / 100, hasPrice: !!b.precio, hasCost: !!b.pCompra,
+    ra: rendAnual(b.pCompra, b.precio, b.fechaIngreso), days: days(b.fechaIngreso), upTarget: null,
+    pxDate: b.pxDate, venc: b.venc, note: b.tir ? `TIR ${b.tir}%` : '' }));
+  state.acciones.forEach(a => rows.push({
+    kind: 'Acciones AR', type: 'acciones', ticker: a.ticker || '—', name: a.empresa || '', carteras: a.carteras || [],
+    value: accionValue(a), cost: (a.cantidad || 0) * (a.pCompra || 0), hasPrice: !!a.pActual, hasCost: !!a.pCompra,
+    ra: rendAnual(a.pCompra, a.pActual, a.fechaIngreso), days: days(a.fechaIngreso),
+    upTarget: a.target && a.pActual ? (a.target / a.pActual - 1) * 100 : null, pxDate: a.pxDate }));
+  state.cedears.forEach(c => rows.push({
+    kind: c.tipo === 'ETF' ? 'ETFs' : 'CEDEARs', type: 'cedears', ticker: c.ticker || '—', name: c.subyacente || '', carteras: c.carteras || [],
+    value: cedearValue(c), cost: (c.cantidad || 0) * (c.pCompra || 0), hasPrice: !!c.pActual, hasCost: !!c.pCompra,
+    ra: rendAnual(c.pCompra, c.pActual, c.fechaIngreso), days: days(c.fechaIngreso),
+    upTarget: c.target && c.pActual ? (c.target / c.pActual - 1) * 100 : null, pxDate: c.pxDate }));
+  rows.forEach(r => {
+    r.pnl = r.hasCost && r.hasPrice && r.cost > 0 ? r.value - r.cost : null;
+    r.rs = r.pnl != null ? r.pnl / r.cost * 100 : null;
+    const sd = (r.type !== 'bonos') ? stockData[(r.ticker || '').toUpperCase()] : null;
+    r.cons = sd && sd.status === 'ok' ? sd : null;
+  });
+  return rows;
 }
+
+// Exposición real: suma lo directo + lo que aportan los ETFs (solo top holdings de cada uno)
+function computeLookThrough(rows, total) {
+  const exp = {}; let etfValue = 0, etfCovered = 0;
+  const add = (t, v, src) => { (exp[t] ||= { direct: 0, via: 0, srcs: {} }); if (src) { exp[t].via += v; exp[t].srcs[src] = (exp[t].srcs[src] || 0) + v; } else exp[t].direct += v; };
+  rows.filter(r => r.type !== 'bonos' && r.value > 0).forEach(r => {
+    const t = (r.ticker || '').toUpperCase();
+    const etf = typeof ETF_DATABASE !== 'undefined' ? ETF_DATABASE.find(e => e.t === t) : null;
+    if (etf && etf.h && etf.h.length) {
+      const wsum = etf.h.reduce((q, h) => q + h[1], 0);
+      etfValue += r.value; etfCovered += r.value * Math.min(wsum, 100) / 100;
+      etf.h.forEach(([ht, w]) => add(ht, r.value * w / 100, t));
+    } else add(t, r.value, null);
+  });
+  const list = Object.entries(exp).map(([t, e]) => ({ t, direct: e.direct, via: e.via, tot: e.direct + e.via, srcs: e.srcs }))
+    .sort((a, b) => b.tot - a.tot);
+  return { list, etfValue, etfCovered };
+}
+
+function renderResumen() {
+  const rows = buildPositions();
+  const total = rows.reduce((q, r) => q + r.value, 0);
+  const kpis = document.getElementById('rg-kpis');
+  if (!rows.length || total <= 0) {
+    kpis.innerHTML = '<div class="rg-empty">Todavía no hay posiciones con valor. Cargá bonos, acciones o CEDEARs/ETFs y volvé acá.</div>';
+    ['rg-alerts','rg-carteras','rg-consenso','rg-overlap'].forEach(id => document.getElementById(id).innerHTML = '');
+    document.getElementById('body-resumen').innerHTML = ''; document.getElementById('rg-thead').innerHTML = '';
+    ['rg-chart-class','rg-chart-pnl','rg-chart-lt'].forEach(destroyChart);
+    return;
+  }
+
+  // ── KPIs
+  const withPnl = rows.filter(r => r.pnl != null);
+  const costTot = withPnl.reduce((q, r) => q + r.cost, 0), pnlTot = withPnl.reduce((q, r) => q + r.pnl, 0);
+  const pnlPct = costTot > 0 ? pnlTot / costTot * 100 : null;
+  const annRows = rows.filter(r => r.pnl != null && r.days >= 60 && isFinite(r.ra));
+  const annW = annRows.reduce((q, r) => q + r.value, 0);
+  const annAvg = annW > 0 ? annRows.reduce((q, r) => q + r.value * r.ra, 0) / annW : null;
+  const tgtRows = rows.filter(r => r.upTarget != null);
+  const tgtW = tgtRows.reduce((q, r) => q + r.value, 0);
+  const tgtAvg = tgtW > 0 ? tgtRows.reduce((q, r) => q + r.value * r.upTarget, 0) / tgtW : null;
+  const rf = rows.filter(r => r.type === 'bonos').reduce((q, r) => q + r.value, 0);
+  const top5 = [...rows].sort((a, b) => b.value - a.value).slice(0, 5).reduce((q, r) => q + r.value, 0);
+  const complete = rows.filter(r => r.hasPrice && r.hasCost).length;
+  const card = (l, v, sub, cls = '') => `<div class="stat-card"><div class="lbl">${l}</div><div class="val ${cls}">${v}</div><div class="sub">${sub}</div></div>`;
+  kpis.innerHTML =
+    card('Patrimonio', formatMoney(total), `${rows.length} posiciones`, 'gold') +
+    card('Resultado no realizado', pnlTot ? (pnlTot >= 0 ? '+' : '−') + formatMoney(Math.abs(pnlTot)) : '—', fmtPctS(pnlPct) + ' s/ costo ' + formatMoney(costTot), pcls(pnlTot)) +
+    card('Rend. anualizado pond.', fmtPctS(annAvg, 0), `posiciones ≥ 60 días (${annRows.length})`, pcls(annAvg)) +
+    card('Upside a target pond.', fmtPctS(tgtAvg), tgtRows.length ? `${tgtRows.length} con target cargado` : 'sin targets cargados', pcls(tgtAvg)) +
+    card('Renta fija / variable', `${(rf / total * 100).toFixed(0)}% / ${((total - rf) / total * 100).toFixed(0)}%`, 'sobre patrimonio') +
+    card('Concentración top 5', (top5 / total * 100).toFixed(0) + '%', 'de las 5 posiciones mayores', top5 / total > 0.6 ? 'neg' : '') +
+    card('Datos completos', `${complete}/${rows.length}`, 'con precio actual y de compra', complete < rows.length ? 'neg' : 'pos');
+
+  // ── Look-through
+  const lt = computeLookThrough(rows, total);
+
+  // ── Alertas
+  const al = [];
+  const A = (cls, ico, txt) => al.push(`<div class="rg-alert ${cls}"><span>${ico}</span><span>${txt}</span></div>`);
+  [...rows].sort((a, b) => b.value - a.value).filter(r => r.value / total > 0.2).slice(0, 3).forEach(r =>
+    A('warn', '⚖️', `<b>${esc(r.ticker)}</b> pesa ${(r.value / total * 100).toFixed(1)}% del patrimonio — concentración alta en una sola posición.`));
+  if (top5 / total > 0.6) A('warn', '🎯', `Las 5 posiciones mayores suman ${(top5 / total * 100).toFixed(0)}% del patrimonio.`);
+  lt.list.filter(x => x.tot / total > 0.15 && x.via > 0).slice(0, 3).forEach(x =>
+    A('warn', '🔁', `Exposición real a <b>${esc(x.t)}</b>: ${(x.tot / total * 100).toFixed(1)}% (directo ${(x.direct / total * 100).toFixed(1)}% + vía ETFs ${(x.via / total * 100).toFixed(1)}%).`));
+  const noPrice = rows.filter(r => !r.hasPrice).map(r => r.ticker), noCost = rows.filter(r => r.hasPrice && !r.hasCost).map(r => r.ticker);
+  if (noPrice.length) A('bad', '❗', `Sin precio actual: <b>${noPrice.map(esc).join(', ')}</b> — valuadas en $0. Usá “Actualizar precios”.`);
+  if (noCost.length) A('info', 'ℹ️', `Sin precio de compra (no entran en el resultado): ${noCost.map(esc).join(', ')}.`);
+  const stale = rows.filter(r => r.pxDate && (new Date(todayISO()) - new Date(r.pxDate)) / 86400000 > 5).map(r => r.ticker);
+  if (stale.length) A('warn', '🕒', `Cotización con más de 5 días: ${stale.map(esc).join(', ')}.`);
+  const bonosV = rows.filter(r => r.type === 'bonos' && r.venc && r.value > 0).map(r => ({ r, d: Math.round((new Date(r.venc) - new Date(todayISO())) / 86400000) }));
+  const vencidos = bonosV.filter(x => x.d < 0), proximos = bonosV.filter(x => x.d >= 0 && x.d <= 120).sort((a, b) => a.d - b.d);
+  if (vencidos.length) A('bad', '📅', `Figuran vencidos pero siguen valuados: ${vencidos.map(x => `<b>${esc(x.r.ticker)}</b> (${esc(x.r.venc)})`).join(', ')}.`);
+  if (proximos.length) A('info', '📅', `Vencimientos en los próximos 120 días: ${proximos.map(x => `<b>${esc(x.r.ticker)}</b> (${x.d} d)`).join(', ')}.`);
+  const sobreTarget = rows.filter(r => r.upTarget != null && r.upTarget < 0);
+  if (sobreTarget.length) A('warn', '🎯', `Cotizan por encima de su target: ${sobreTarget.map(r => `<b>${esc(r.ticker)}</b> (${fmtPctS(r.upTarget, 0)})`).join(', ')}.`);
+  const perdidas = rows.filter(r => r.rs != null && r.rs < -15).sort((a, b) => a.rs - b.rs);
+  if (perdidas.length) A('bad', '📉', `Pérdida mayor a 15% sobre costo: ${perdidas.slice(0, 8).map(r => `<b>${esc(r.ticker)}</b> (${fmtPctS(r.rs, 0)})`).join(', ')}${perdidas.length > 8 ? ` y ${perdidas.length - 8} más` : ''}.`);
+  const vendeNeg = rows.filter(r => r.cons && r.cons.rating === 'Sell');
+  if (vendeNeg.length) A('warn', '🗣️', `Consenso de analistas en <b>Sell</b>: ${vendeNeg.map(r => `<b>${esc(r.ticker)}</b>`).join(', ')}.`);
+  if (!al.length) A('ok', '✅', 'Sin alertas: datos completos y sin concentraciones excesivas.');
+  document.getElementById('rg-alerts').innerHTML = al.join('');
+
+  // ── Carteras
+  const cart = state.carteras.map(c => {
+    const rs = rows.filter(r => r.carteras.includes(c.id));
+    const v = rs.reduce((q, r) => q + r.value, 0), wp = rs.filter(r => r.pnl != null);
+    const cst = wp.reduce((q, r) => q + r.cost, 0), pn = wp.reduce((q, r) => q + r.pnl, 0);
+    const sorted = [...wp].sort((a, b) => b.rs - a.rs);
+    const kinds = {}; rs.forEach(r => kinds[r.kind] = (kinds[r.kind] || 0) + r.value);
+    const bar = Object.entries(kinds).map(([k, val], i) => `<div title="${k} ${(val / (v || 1) * 100).toFixed(0)}%" style="width:${val / (v || 1) * 100}%;background:${PIE_PAL[i % PIE_PAL.length]}"></div>`).join('');
+    return `<div class="rg-cart"><div class="nm"><span class="dot" style="background:${c.color}"></span>${esc(c.nombre)}</div>
+      <div class="rg-bar">${bar}</div>
+      <div class="row"><span>Valor</span><b>${formatMoney(v)}</b></div>
+      <div class="row"><span>% patrimonio</span><b>${(v / total * 100).toFixed(1)}%</b></div>
+      <div class="row"><span>Resultado</span><b class="${pcls(pn)}">${cst > 0 ? fmtPctS(pn / cst * 100) : '—'}</b></div>
+      <div class="row"><span>Posiciones</span><b>${rs.length}</b></div>
+      ${sorted.length ? `<div class="row"><span>Mejor</span><b class="pos">${esc(sorted[0].ticker)} ${fmtPctS(sorted[0].rs, 0)}</b></div><div class="row"><span>Peor</span><b class="${pcls(sorted[sorted.length-1].rs)}">${esc(sorted[sorted.length-1].ticker)} ${fmtPctS(sorted[sorted.length-1].rs, 0)}</b></div>` : ''}</div>`;
+  });
+  document.getElementById('rg-carteras').innerHTML = cart.join('') || '<div class="rg-empty">No hay carteras definidas.</div>';
+
+  // ── Gráficos
+  const kindsAll = {}; rows.forEach(r => kindsAll[r.kind] = (kindsAll[r.kind] || 0) + r.value);
+  const kl = Object.keys(kindsAll).filter(k => kindsAll[k] > 0);
+  makePie('rg-chart-class', kl, kl.map(k => kindsAll[k]), kl.map((_, i) => PIE_PAL[i % PIE_PAL.length]));
+
+  const pr = rows.filter(r => r.rs != null).sort((a, b) => b.rs - a.rs);
+  const sel = pr.length > 14 ? [...pr.slice(0, 7), ...pr.slice(-7)] : pr;
+  destroyChart('rg-chart-pnl');
+  if (sel.length && typeof Chart !== 'undefined') CI['rg-chart-pnl'] = new Chart(document.getElementById('rg-chart-pnl'), {
+    type: 'bar',
+    data: { labels: sel.map(r => r.ticker), datasets: [{ data: sel.map(r => +r.rs.toFixed(1)), backgroundColor: sel.map(r => r.rs >= 0 ? 'rgba(62,207,142,.8)' : 'rgba(255,95,95,.8)') }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw + '%' } } },
+      scales: { x: { ticks: { color: TC, font: { family: MONO, size: 9 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,.05)' } }, y: { ticks: { color: TC, font: { family: MONO, size: 9 } }, grid: { display: false } } } }
+  });
+
+  const top = lt.list.slice(0, 15);
+  destroyChart('rg-chart-lt');
+  if (top.length && typeof Chart !== 'undefined') CI['rg-chart-lt'] = new Chart(document.getElementById('rg-chart-lt'), {
+    type: 'bar',
+    data: { labels: top.map(x => x.t), datasets: [
+      { label: 'Directo', data: top.map(x => +(x.direct / total * 100).toFixed(2)), backgroundColor: 'rgba(201,168,76,.85)' },
+      { label: 'Vía ETFs (top holdings)', data: top.map(x => +(x.via / total * 100).toFixed(2)), backgroundColor: 'rgba(91,156,246,.8)' } ] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: TC, font: { family: MONO, size: 10 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw}% del patrimonio` } } },
+      scales: { x: { stacked: true, ticks: { color: TC, font: { family: MONO, size: 9 } }, grid: { display: false } }, y: { stacked: true, ticks: { color: TC, font: { family: MONO, size: 9 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,.05)' } } } }
+  });
+  document.getElementById('rg-lt-note').textContent = lt.etfValue > 0
+    ? `ETFs = ${(lt.etfValue / total * 100).toFixed(0)}% del patrimonio · top-10 de cada ETF cubre ${(lt.etfCovered / total * 100).toFixed(0)}% (pesos aproximados)` : 'sin ETFs con holdings cargados';
+  const ov = lt.list.filter(x => x.direct > 0 && x.via > 0).slice(0, 6);
+  document.getElementById('rg-overlap').innerHTML = ov.length
+    ? '<div style="font-size:11px;color:var(--text2);margin-bottom:6px">Superposición: empresas que tenés directo y también dentro de ETFs</div>' +
+      ov.map(x => `<span class="tag tag-rv" style="margin:0 6px 6px 0;display:inline-block">${esc(x.t)} · directo ${(x.direct / total * 100).toFixed(1)}% + ETFs ${(x.via / total * 100).toFixed(1)}% <span style="opacity:.6">(${Object.keys(x.srcs).map(esc).join(', ')})</span></span>`).join('') : '';
+
+  // ── Consenso
+  const cr = rows.filter(r => r.cons).sort((a, b) => b.value - a.value);
+  document.getElementById('rg-consenso').innerHTML = cr.length ? `<table class="input-table" style="min-width:620px"><thead><tr><th>Ticker</th><th>% cartera</th><th>Precio US$</th><th>Target US$</th><th>Upside</th><th>Rating</th><th>Analistas</th><th>P/E</th><th>ROE</th></tr></thead><tbody>` +
+    cr.map(r => { const c = r.cons; return `<tr style="cursor:pointer" onclick="openStockPanel('${esc(c.t)}')"><td class="mono" style="font-weight:600">${esc(r.ticker)}</td><td class="mono">${(r.value / total * 100).toFixed(1)}%</td><td class="mono">${c.price != null ? c.price.toFixed(2) : '—'}</td><td class="mono">${c.target != null ? c.target.toFixed(2) : '—'}</td><td class="mono ${pcls(c.upside)}">${fmtPctS(c.upside)}</td><td>${esc(c.rating || '—')}</td><td class="mono">${c.analysts ?? '—'}</td><td class="mono">${c.pe != null ? c.pe.toFixed(1) : '—'}</td><td class="mono">${c.roe != null ? c.roe.toFixed(1) + '%' : '—'}</td></tr>`; }).join('') + '</tbody></table>'
+    : '<div class="rg-empty">Ninguna de tus posiciones coincide con datos cargados del Screener. Entrá a “Screener US” y apretá “Cargar datos”: acá aparecerá el consenso de cada CEDEAR/acción que tengas.</div>';
+
+  // ── Tabla de posiciones (ordenable)
+  const cols = [
+    ['ticker','Instrumento'],['kind','Clase'],[null,'Carteras'],['value','Valor'],['w','% Total'],['cost','Costo'],['pnl','Resultado $'],['rs','Rend. %'],['ra','Anual. %'],['upTarget','Upside target'],['cons','Consenso'],[null,'Notas']];
+  document.getElementById('rg-thead').innerHTML = cols.map(([k, l]) => k ? `<th class="rg-th" onclick="resSortBy('${k}')">${l}${resSort.k === k ? (resSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>` : `<th>${l}</th>`).join('');
+  rows.forEach(r => { r.w = r.value / total * 100; });
+  const sv = (r) => { const v = resSort.k === 'cons' ? r.cons?.upside : r[resSort.k]; return v == null || (typeof v === 'number' && isNaN(v)) ? null : v; };
+  const sorted = [...rows].sort((a, b) => { const x = sv(a), y = sv(b); if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * resSort.dir; });
+  const tagCls = (k) => k === 'Renta Fija' ? 'tag-rf' : k === 'ETFs' ? 'tag-etf' : 'tag-rv';
+  document.getElementById('body-resumen').innerHTML = sorted.map(r => {
+    const pills = r.carteras.map(cid => { const c = state.carteras.find(x => x.id === cid); return c ? `<span class="cartera-pill" style="background:${c.color}2a;border-color:${c.color};color:${c.color};cursor:default;">${esc(c.nombre)}</span>` : ''; }).join('');
+    return `<tr><td class="mono" style="font-weight:600;color:var(--text)" title="${esc(r.name)}">${esc(r.ticker)}</td>
+      <td><span class="tag ${tagCls(r.kind)}">${r.kind}</span></td><td><div class="cartera-pills" style="min-width:80px;">${pills}</div></td>
+      <td class="mono gold">${formatMoney(r.value)}</td><td class="mono">${r.w.toFixed(1)}%</td>
+      <td class="mono">${r.cost > 0 ? formatMoney(r.cost) : '—'}</td>
+      <td class="mono ${pcls(r.pnl)}">${r.pnl != null ? (r.pnl >= 0 ? '+' : '−') + formatMoney(Math.abs(r.pnl)) : '—'}</td>
+      <td class="mono ${pcls(r.rs)}">${fmtPctS(r.rs)}</td>
+      <td class="mono ${pcls(r.ra)}">${r.pnl != null && r.days >= 30 ? fmtPctS(r.ra, 0) : '—'}</td>
+      <td class="mono ${pcls(r.upTarget)}">${fmtPctS(r.upTarget)}</td>
+      <td style="font-size:11px">${r.cons ? `${esc(r.cons.rating || '—')} <span class="${pcls(r.cons.upside)} mono">${fmtPctS(r.cons.upside, 0)}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td style="color:var(--text3);font-size:11px;">${esc(r.note || '')}${r.pxDate ? ` <span title="fecha de la última cotización">· ${esc(r.pxDate)}</span>` : ''}</td></tr>`;
+  }).join('') + `<tr class="totals-row"><td colspan="3"><strong>TOTAL</strong></td><td class="mono gold"><strong>${formatMoney(total)}</strong></td><td>100%</td><td class="mono">${formatMoney(costTot)}</td><td class="mono ${pcls(pnlTot)}"><strong>${pnlTot >= 0 ? '+' : '−'}${formatMoney(Math.abs(pnlTot))}</strong></td><td class="mono ${pcls(pnlPct)}"><strong>${fmtPctS(pnlPct)}</strong></td><td colspan="4"></td></tr>`;
+}
+function resSortBy(k) { resSort = { k, dir: resSort.k === k ? -resSort.dir : (k === 'ticker' || k === 'kind' ? 1 : -1) }; renderResumen(); }
 
 // ═══════════════ SAVE/LOAD
 function saveAll() {
@@ -1723,7 +1985,216 @@ const TICKERS = [
   {t:"KMX",n:"CarMax Inc",s:"Consumer Disc",mc:14},
   {t:"CTAS",n:"Cintas Corp",s:"Industrials",mc:75},
   {t:"UHS",n:"Universal Health Services",s:"Healthcare",mc:11},
-  {t:"CLF",n:"Cleveland-Cliffs",s:"Materials",mc:7}
+  {t:"CLF",n:"Cleveland-Cliffs",s:"Materials",mc:7},
+  {t:"MELI",n:"MercadoLibre",s:"Consumer Disc",mc:100},
+  {t:"YPF",n:"YPF SA",s:"Energy",mc:12},
+  {t:"GGAL",n:"Grupo Financiero Galicia",s:"Financials",mc:8},
+  {t:"BMA",n:"Banco Macro",s:"Financials",mc:6},
+  {t:"BBAR",n:"BBVA Argentina",s:"Financials",mc:2},
+  {t:"SUPV",n:"Grupo Supervielle",s:"Financials",mc:1},
+  {t:"PAM",n:"Pampa Energia",s:"Utilities",mc:4},
+  {t:"EDN",n:"Edenor",s:"Utilities",mc:1},
+  {t:"CEPU",n:"Central Puerto",s:"Utilities",mc:1.5},
+  {t:"TGS",n:"Transportadora de Gas del Sur",s:"Energy",mc:2},
+  {t:"VIST",n:"Vista Energy",s:"Energy",mc:5},
+  {t:"LOMA",n:"Loma Negra",s:"Materials",mc:1.5},
+  {t:"CRESY",n:"Cresud",s:"Real Estate",mc:0.6},
+  {t:"IRS",n:"IRSA Inversiones",s:"Real Estate",mc:1},
+  {t:"TEO",n:"Telecom Argentina",s:"Communication",mc:3},
+  {t:"BIOX",n:"Bioceres Crop Solutions",s:"Materials",mc:0.3},
+  {t:"DESP",n:"Despegar.com",s:"Consumer Disc",mc:1.5},
+  {t:"AGRO",n:"Adecoagro",s:"Consumer Staples",mc:1},
+  {t:"TX",n:"Ternium",s:"Materials",mc:7},
+  {t:"ARCO",n:"Arcos Dorados",s:"Consumer Disc",mc:1.5},
+  {t:"NU",n:"Nu Holdings",s:"Financials",mc:60},
+  {t:"STNE",n:"StoneCo",s:"Financials",mc:4},
+  {t:"PAGS",n:"PagSeguro Digital",s:"Financials",mc:3},
+  {t:"XP",n:"XP Inc",s:"Financials",mc:9},
+  {t:"VALE",n:"Vale SA",s:"Materials",mc:45},
+  {t:"PBR",n:"Petrobras",s:"Energy",mc:90},
+  {t:"ITUB",n:"Itau Unibanco",s:"Financials",mc:55},
+  {t:"BBD",n:"Banco Bradesco",s:"Financials",mc:20},
+  {t:"ABEV",n:"Ambev",s:"Consumer Staples",mc:35},
+  {t:"SBS",n:"Sabesp",s:"Utilities",mc:9},
+  {t:"CIB",n:"Bancolombia",s:"Financials",mc:9},
+  {t:"EC",n:"Ecopetrol",s:"Energy",mc:20},
+  {t:"BAP",n:"Credicorp",s:"Financials",mc:15},
+  {t:"SCCO",n:"Southern Copper",s:"Materials",mc:80},
+  {t:"FMX",n:"Fomento Economico Mexicano",s:"Consumer Staples",mc:30},
+  {t:"KOF",n:"Coca-Cola FEMSA",s:"Consumer Staples",mc:18},
+  {t:"AMX",n:"America Movil",s:"Communication",mc:50},
+  {t:"CX",n:"Cemex",s:"Materials",mc:9},
+  {t:"GGB",n:"Gerdau",s:"Materials",mc:6},
+  {t:"SQM",n:"SQM",s:"Materials",mc:13},
+  {t:"LTM",n:"LATAM Airlines",s:"Industrials",mc:10},
+  {t:"CPA",n:"Copa Holdings",s:"Industrials",mc:4},
+  {t:"BVN",n:"Buenaventura",s:"Materials",mc:4},
+  {t:"ASR",n:"Grupo Aeroportuario del Sureste",s:"Industrials",mc:10},
+  {t:"OMAB",n:"Grupo Aeroportuario Centro Norte",s:"Industrials",mc:5},
+  {t:"PAC",n:"Grupo Aeroportuario del Pacifico",s:"Industrials",mc:10},
+  {t:"BSBR",n:"Banco Santander Brasil",s:"Financials",mc:20},
+  {t:"ERJ",n:"Embraer",s:"Industrials",mc:8},
+  {t:"CCU",n:"Cervecerias Unidas",s:"Consumer Staples",mc:2},
+  {t:"BCH",n:"Banco de Chile",s:"Financials",mc:13},
+  {t:"BSAC",n:"Banco Santander Chile",s:"Financials",mc:10},
+  {t:"ENIC",n:"Enel Chile",s:"Utilities",mc:4},
+  {t:"TIMB",n:"TIM SA",s:"Communication",mc:8},
+  {t:"VIV",n:"Telefonica Brasil",s:"Communication",mc:18},
+  {t:"UGP",n:"Ultrapar",s:"Energy",mc:5},
+  {t:"SUZ",n:"Suzano",s:"Materials",mc:12},
+  {t:"TCOM",n:"Trip.com",s:"Consumer Disc",mc:40},
+  {t:"NTES",n:"NetEase",s:"Communication",mc:60},
+  {t:"YUMC",n:"Yum China",s:"Consumer Disc",mc:20},
+  {t:"BEKE",n:"KE Holdings",s:"Real Estate",mc:20},
+  {t:"TME",n:"Tencent Music",s:"Communication",mc:25},
+  {t:"BILI",n:"Bilibili",s:"Communication",mc:8},
+  {t:"ZTO",n:"ZTO Express",s:"Industrials",mc:15},
+  {t:"SONY",n:"Sony Group",s:"Consumer Disc",mc:110},
+  {t:"TM",n:"Toyota Motor",s:"Consumer Disc",mc:250},
+  {t:"HMC",n:"Honda Motor",s:"Consumer Disc",mc:45},
+  {t:"MUFG",n:"Mitsubishi UFJ Financial",s:"Financials",mc:140},
+  {t:"SMFG",n:"Sumitomo Mitsui Financial",s:"Financials",mc:100},
+  {t:"NMR",n:"Nomura Holdings",s:"Financials",mc:20},
+  {t:"TAK",n:"Takeda Pharmaceutical",s:"Healthcare",mc:45},
+  {t:"KB",n:"KB Financial Group",s:"Financials",mc:25},
+  {t:"SHG",n:"Shinhan Financial",s:"Financials",mc:20},
+  {t:"WIT",n:"Wipro",s:"Technology",mc:30},
+  {t:"HDB",n:"HDFC Bank",s:"Financials",mc:150},
+  {t:"IBN",n:"ICICI Bank",s:"Financials",mc:100},
+  {t:"RDY",n:"Dr. Reddy's Laboratories",s:"Healthcare",mc:12},
+  {t:"CPNG",n:"Coupang",s:"Consumer Disc",mc:40},
+  {t:"GRAB",n:"Grab Holdings",s:"Industrials",mc:20},
+  {t:"SAP",n:"SAP SE",s:"Technology",mc:250},
+  {t:"NVO",n:"Novo Nordisk",s:"Healthcare",mc:400},
+  {t:"AZN",n:"AstraZeneca",s:"Healthcare",mc:220},
+  {t:"SHEL",n:"Shell plc",s:"Energy",mc:210},
+  {t:"BP",n:"BP plc",s:"Energy",mc:90},
+  {t:"TTE",n:"TotalEnergies",s:"Energy",mc:130},
+  {t:"UL",n:"Unilever",s:"Consumer Staples",mc:150},
+  {t:"DEO",n:"Diageo",s:"Consumer Staples",mc:60},
+  {t:"GSK",n:"GSK plc",s:"Healthcare",mc:70},
+  {t:"NVS",n:"Novartis",s:"Healthcare",mc:200},
+  {t:"SNY",n:"Sanofi",s:"Healthcare",mc:120},
+  {t:"RIO",n:"Rio Tinto",s:"Materials",mc:100},
+  {t:"BHP",n:"BHP Group",s:"Materials",mc:130},
+  {t:"BTI",n:"British American Tobacco",s:"Consumer Staples",mc:80},
+  {t:"HSBC",n:"HSBC Holdings",s:"Financials",mc:180},
+  {t:"ING",n:"ING Groep",s:"Financials",mc:55},
+  {t:"DB",n:"Deutsche Bank",s:"Financials",mc:40},
+  {t:"UBS",n:"UBS Group",s:"Financials",mc:100},
+  {t:"BCS",n:"Barclays",s:"Financials",mc:45},
+  {t:"LYG",n:"Lloyds Banking Group",s:"Financials",mc:45},
+  {t:"STLA",n:"Stellantis",s:"Consumer Disc",mc:40},
+  {t:"RACE",n:"Ferrari",s:"Consumer Disc",mc:80},
+  {t:"ABB",n:"ABB Ltd",s:"Industrials",mc:100},
+  {t:"PHG",n:"Philips",s:"Healthcare",mc:25},
+  {t:"EQNR",n:"Equinor",s:"Energy",mc:65},
+  {t:"ERIC",n:"Ericsson",s:"Technology",mc:25},
+  {t:"NOK",n:"Nokia",s:"Technology",mc:25},
+  {t:"STM",n:"STMicroelectronics",s:"Technology",mc:25},
+  {t:"E",n:"Eni SpA",s:"Energy",mc:50},
+  {t:"TD",n:"Toronto-Dominion Bank",s:"Financials",mc:100},
+  {t:"RY",n:"Royal Bank of Canada",s:"Financials",mc:160},
+  {t:"BNS",n:"Bank of Nova Scotia",s:"Financials",mc:70},
+  {t:"BMO",n:"Bank of Montreal",s:"Financials",mc:70},
+  {t:"CM",n:"Canadian Imperial Bank",s:"Financials",mc:55},
+  {t:"ENB",n:"Enbridge",s:"Energy",mc:100},
+  {t:"CNQ",n:"Canadian Natural Resources",s:"Energy",mc:65},
+  {t:"SU",n:"Suncor Energy",s:"Energy",mc:45},
+  {t:"CP",n:"Canadian Pacific Kansas City",s:"Industrials",mc:75},
+  {t:"CNI",n:"Canadian National Railway",s:"Industrials",mc:75},
+  {t:"TRP",n:"TC Energy",s:"Energy",mc:40},
+  {t:"GOLD",n:"Barrick Gold",s:"Materials",mc:30},
+  {t:"NTR",n:"Nutrien",s:"Materials",mc:25},
+  {t:"TECK",n:"Teck Resources",s:"Materials",mc:20},
+  {t:"AEM",n:"Agnico Eagle Mines",s:"Materials",mc:40},
+  {t:"WPM",n:"Wheaton Precious Metals",s:"Materials",mc:30},
+  {t:"FNV",n:"Franco-Nevada",s:"Materials",mc:25},
+  {t:"WIX",n:"Wix.com",s:"Technology",mc:9},
+  {t:"TEVA",n:"Teva Pharmaceutical",s:"Healthcare",mc:18},
+  {t:"MNDY",n:"monday.com",s:"Technology",mc:12},
+  {t:"GLBE",n:"Global-E Online",s:"Consumer Disc",mc:7},
+  {t:"MBLY",n:"Mobileye",s:"Consumer Disc",mc:12},
+  {t:"LOGI",n:"Logitech",s:"Technology",mc:14},
+  {t:"PLTR",n:"Palantir Technologies",s:"Technology",mc:300},
+  {t:"HOOD",n:"Robinhood Markets",s:"Financials",mc:50},
+  {t:"TWLO",n:"Twilio",s:"Technology",mc:15},
+  {t:"DOCU",n:"DocuSign",s:"Technology",mc:15},
+  {t:"U",n:"Unity Software",s:"Technology",mc:10},
+  {t:"PATH",n:"UiPath",s:"Technology",mc:7},
+  {t:"AI",n:"C3.ai",s:"Technology",mc:3},
+  {t:"SOUN",n:"SoundHound AI",s:"Technology",mc:4},
+  {t:"IONQ",n:"IonQ",s:"Technology",mc:8},
+  {t:"RGTI",n:"Rigetti Computing",s:"Technology",mc:4},
+  {t:"RKLB",n:"Rocket Lab",s:"Industrials",mc:20},
+  {t:"ASTS",n:"AST SpaceMobile",s:"Communication",mc:15},
+  {t:"JOBY",n:"Joby Aviation",s:"Industrials",mc:6},
+  {t:"ACHR",n:"Archer Aviation",s:"Industrials",mc:5},
+  {t:"LCID",n:"Lucid Group",s:"Consumer Disc",mc:6},
+  {t:"RIVN",n:"Rivian",s:"Consumer Disc",mc:15},
+  {t:"SOFI",n:"SoFi Technologies",s:"Financials",mc:25},
+  {t:"AFRM",n:"Affirm",s:"Financials",mc:20},
+  {t:"UPST",n:"Upstart",s:"Financials",mc:6},
+  {t:"CVNA",n:"Carvana",s:"Consumer Disc",mc:50},
+  {t:"CELH",n:"Celsius Holdings",s:"Consumer Staples",mc:12},
+  {t:"ELF",n:"e.l.f. Beauty",s:"Consumer Staples",mc:5},
+  {t:"DUOL",n:"Duolingo",s:"Technology",mc:18},
+  {t:"APP",n:"AppLovin",s:"Technology",mc:120},
+  {t:"ROKU",n:"Roku",s:"Communication",mc:12},
+  {t:"PINS",n:"Pinterest",s:"Communication",mc:20},
+  {t:"SNAP",n:"Snap Inc",s:"Communication",mc:15},
+  {t:"LYFT",n:"Lyft",s:"Industrials",mc:6},
+  {t:"W",n:"Wayfair",s:"Consumer Disc",mc:7},
+  {t:"CHWY",n:"Chewy",s:"Consumer Disc",mc:16},
+  {t:"GME",n:"GameStop",s:"Consumer Disc",mc:10},
+  {t:"AMC",n:"AMC Entertainment",s:"Communication",mc:1.5},
+  {t:"BB",n:"BlackBerry",s:"Technology",mc:2.5},
+  {t:"MARA",n:"MARA Holdings",s:"Financials",mc:6},
+  {t:"RIOT",n:"Riot Platforms",s:"Financials",mc:4},
+  {t:"CLSK",n:"CleanSpark",s:"Financials",mc:3},
+  {t:"MSTR",n:"Strategy (MicroStrategy)",s:"Technology",mc:60},
+  {t:"CORZ",n:"Core Scientific",s:"Technology",mc:4},
+  {t:"IREN",n:"IREN Ltd",s:"Technology",mc:5},
+  {t:"ONON",n:"On Holding",s:"Consumer Disc",mc:16},
+  {t:"RDDT",n:"Reddit",s:"Communication",mc:30},
+  {t:"HIMS",n:"Hims & Hers Health",s:"Healthcare",mc:10},
+  {t:"ZM",n:"Zoom Communications",s:"Technology",mc:24},
+  {t:"XYZ",n:"Block Inc",s:"Financials",mc:40},
+  {t:"CCJ",n:"Cameco",s:"Energy",mc:30},
+  {t:"UEC",n:"Uranium Energy",s:"Energy",mc:4},
+  {t:"UUUU",n:"Energy Fuels",s:"Energy",mc:1.5},
+  {t:"LEU",n:"Centrus Energy",s:"Energy",mc:2},
+  {t:"OKLO",n:"Oklo",s:"Utilities",mc:10},
+  {t:"SMR",n:"NuScale Power",s:"Industrials",mc:4},
+  {t:"NNE",n:"Nano Nuclear Energy",s:"Utilities",mc:1},
+  {t:"SEDG",n:"SolarEdge",s:"Technology",mc:1},
+  {t:"RUN",n:"Sunrun",s:"Industrials",mc:2},
+  {t:"PLUG",n:"Plug Power",s:"Industrials",mc:1.5},
+  {t:"BE",n:"Bloom Energy",s:"Industrials",mc:10},
+  {t:"QS",n:"QuantumScape",s:"Consumer Disc",mc:3},
+  {t:"CHPT",n:"ChargePoint",s:"Industrials",mc:0.3},
+  {t:"BNTX",n:"BioNTech",s:"Healthcare",mc:25},
+  {t:"CRSP",n:"CRISPR Therapeutics",s:"Healthcare",mc:5},
+  {t:"NTLA",n:"Intellia Therapeutics",s:"Healthcare",mc:1},
+  {t:"BEAM",n:"Beam Therapeutics",s:"Healthcare",mc:2},
+  {t:"EXAS",n:"Exact Sciences",s:"Healthcare",mc:10},
+  {t:"TEM",n:"Tempus AI",s:"Healthcare",mc:12},
+  {t:"RXRX",n:"Recursion Pharmaceuticals",s:"Healthcare",mc:2},
+  {t:"VKTX",n:"Viking Therapeutics",s:"Healthcare",mc:3},
+  {t:"SRPT",n:"Sarepta Therapeutics",s:"Healthcare",mc:3},
+  {t:"LPLA",n:"LPL Financial",s:"Financials",mc:28},
+  {t:"GEV",n:"GE Vernova",s:"Industrials",mc:150},
+  {t:"FIX",n:"Comfort Systems USA",s:"Industrials",mc:20},
+  {t:"VRT",n:"Vertiv Holdings",s:"Industrials",mc:55},
+  {t:"ALAB",n:"Astera Labs",s:"Technology",mc:25},
+  {t:"CRDO",n:"Credo Technology",s:"Technology",mc:20},
+  {t:"COHR",n:"Coherent",s:"Technology",mc:15},
+  {t:"MP",n:"MP Materials",s:"Materials",mc:8},
+  {t:"LAC",n:"Lithium Americas",s:"Materials",mc:1},
+  {t:"CLS",n:"Celestica",s:"Technology",mc:20},
+  {t:"NBIS",n:"Nebius Group",s:"Technology",mc:15},
+  {t:"CRWV",n:"CoreWeave",s:"Technology",mc:40},
+  {t:"ASX",n:"ASE Technology",s:"Technology",mc:22}
 ];
 
 const ETF_DATABASE = [
@@ -2156,17 +2627,6 @@ const ETF_DATABASE = [
   {t:'DPST',n:'Direxion Daily Regional Banks 3x',s:'Thematic',focus:'Leveraged 3x Banks',er:1.07,h:[]},
   {t:'DUST',n:'Direxion Daily Gold Miners 2x',s:'Thematic',focus:'Inverse 2x Gold Min.',er:1.1,h:[]},
   {t:'NUGT',n:'Direxion Daily Gold Miners 2x',s:'Thematic',focus:'Leveraged 2x Gold Min',er:1.23,h:[]},
-  {t:'MELI',n:'MercadoLibre ADR (subjacente)',s:'International',focus:'Argentina/LatAm',er:0.0,h:[]},
-  {t:'YPF',n:'YPF SA ADR (subyacente)',s:'International',focus:'Argentina Energy',er:0.0,h:[]},
-  {t:'GGAL',n:'Grupo Galicia ADR',s:'International',focus:'Argentina Banks',er:0.0,h:[]},
-  {t:'PAM',n:'Pampa Energia ADR',s:'International',focus:'Argentina Energy',er:0.0,h:[]},
-  {t:'BMA',n:'Banco Macro ADR',s:'International',focus:'Argentina Banks',er:0.0,h:[]},
-  {t:'EDN',n:'Edenor ADR',s:'International',focus:'Argentina Utility',er:0.0,h:[]},
-  {t:'TGS',n:'Transportadora Gas del Sur',s:'International',focus:'Argentina Energy',er:0.0,h:[]},
-  {t:'SUPV',n:'Grupo Supervielle',s:'International',focus:'Argentina Banks',er:0.0,h:[]},
-  {t:'LOMA',n:'Loma Negra',s:'International',focus:'Argentina Materials',er:0.0,h:[]},
-  {t:'CRESY',n:'Cresud',s:'International',focus:'Argentina Agri',er:0.0,h:[]},
-  {t:'IRS',n:'IRSA Inversiones',s:'International',focus:'Argentina RE',er:0.0,h:[]},
   {t:'EFV',n:'iShares MSCI EAFE Value',s:'International',focus:'EAFE Value',er:0.36,h:[]},
   {t:'EFG',n:'iShares MSCI EAFE Growth',s:'International',focus:'EAFE Growth',er:0.36,h:[]},
   {t:'VTRN',n:'Vanguard ESG North America',s:'Thematic',focus:'ESG North America',er:0.1,h:[]},
@@ -2314,7 +2774,243 @@ const ETF_DATABASE = [
   {t:'SPAC',n:'Defiance NextGen SPAC',s:'Thematic',focus:'SPACs',er:0.45,h:[]},
   {t:'IPO',n:'Renaissance IPO ETF',s:'Thematic',focus:'Recent IPOs',er:0.6,h:[]},
   {t:'FPX',n:'First Trust US Equity Opp',s:'Thematic',focus:'Newly IPO\'d',er:0.59,h:[]},
-  {t:'KBOT',n:'Direxion Moonshot Innovators',s:'Thematic',focus:'Moonshots',er:0.65,h:[]}
+  {t:'KBOT',n:'Direxion Moonshot Innovators',s:'Thematic',focus:'Moonshots',er:0.65,h:[]},
+  {t:'SCHB',n:'Schwab US Broad Market',s:'Broad',focus:'Total US Market',er:0.03,h:[['AAPL',6.3],['MSFT',5.9],['NVDA',5.2],['AMZN',3.2],['META',2.3],['GOOGL',1.9],['GOOG',1.6],['BRK-B',1.5],['AVGO',1.5],['TSLA',1.4]]},
+  {t:'SPTM',n:'SPDR Portfolio S&P 1500',s:'Broad',focus:'S&P 1500',er:0.03,h:[['AAPL',6.3],['MSFT',5.9],['NVDA',5.2],['AMZN',3.2],['META',2.3],['GOOGL',1.9],['GOOG',1.6],['BRK-B',1.5],['AVGO',1.5],['TSLA',1.4]]},
+  {t:'IWB',n:'iShares Russell 1000',s:'Broad',focus:'Russell 1000',er:0.15,h:[['AAPL',6.3],['MSFT',5.9],['NVDA',5.2],['AMZN',3.2],['META',2.3],['GOOGL',1.9],['GOOG',1.6],['BRK-B',1.5],['AVGO',1.5],['TSLA',1.4]]},
+  {t:'IWV',n:'iShares Russell 3000',s:'Broad',focus:'Russell 3000',er:0.2,h:[['AAPL',6.3],['MSFT',5.9],['NVDA',5.2],['AMZN',3.2],['META',2.3],['GOOGL',1.9],['GOOG',1.6],['BRK-B',1.5],['AVGO',1.5],['TSLA',1.4]]},
+  {t:'VONE',n:'Vanguard Russell 1000',s:'Broad',focus:'Russell 1000',er:0.07,h:[['AAPL',6.3],['MSFT',5.9],['NVDA',5.2],['AMZN',3.2],['META',2.3],['GOOGL',1.9],['GOOG',1.6],['BRK-B',1.5],['AVGO',1.5],['TSLA',1.4]]},
+  {t:'IVW',n:'iShares S&P 500 Growth',s:'Broad',focus:'S&P 500 Growth',er:0.18,h:[['AAPL',11.5],['MSFT',10.9],['NVDA',10],['AMZN',5.8],['META',4],['GOOGL',3.4],['GOOG',3.1],['TSLA',2.6],['AVGO',2.5],['LLY',2.2]]},
+  {t:'IUSG',n:'iShares Core S&P US Growth',s:'Broad',focus:'US Growth',er:0.04,h:[['AAPL',11.5],['MSFT',10.9],['NVDA',10],['AMZN',5.8],['META',4],['GOOGL',3.4],['GOOG',3.1],['TSLA',2.6],['AVGO',2.5],['LLY',2.2]]},
+  {t:'VONG',n:'Vanguard Russell 1000 Growth',s:'Broad',focus:'Russell 1000 Growth',er:0.07,h:[['AAPL',11.5],['MSFT',10.9],['NVDA',10],['AMZN',5.8],['META',4],['GOOGL',3.4],['GOOG',3.1],['TSLA',2.6],['AVGO',2.5],['LLY',2.2]]},
+  {t:'IWY',n:'iShares Russell Top 200 Growth',s:'Broad',focus:'Mega Cap Growth',er:0.2,h:[['AAPL',11.5],['MSFT',10.9],['NVDA',10],['AMZN',5.8],['META',4],['GOOGL',3.4],['GOOG',3.1],['TSLA',2.6],['AVGO',2.5],['LLY',2.2]]},
+  {t:'IVE',n:'iShares S&P 500 Value',s:'Broad',focus:'S&P 500 Value',er:0.18,h:[['BRK-B',3.5],['JPM',3.1],['XOM',2.7],['UNH',2.5],['JNJ',2.4],['V',2.3],['WMT',2.1],['PG',2],['MA',1.9],['HD',1.8]]},
+  {t:'IUSV',n:'iShares Core S&P US Value',s:'Broad',focus:'US Value',er:0.04,h:[['BRK-B',3.5],['JPM',3.1],['XOM',2.7],['UNH',2.5],['JNJ',2.4],['V',2.3],['WMT',2.1],['PG',2],['MA',1.9],['HD',1.8]]},
+  {t:'VONV',n:'Vanguard Russell 1000 Value',s:'Broad',focus:'Russell 1000 Value',er:0.07,h:[['BRK-B',3.5],['JPM',3.1],['XOM',2.7],['UNH',2.5],['JNJ',2.4],['V',2.3],['WMT',2.1],['PG',2],['MA',1.9],['HD',1.8]]},
+  {t:'IWL',n:'iShares Russell Top 200',s:'Broad',focus:'Mega Cap',er:0.15,h:[['AAPL',7],['MSFT',6.5],['NVDA',5.8],['AMZN',3.5],['META',2.5],['GOOGL',2.1],['GOOG',1.8],['BRK-B',1.7],['AVGO',1.7],['TSLA',1.5]]},
+  {t:'SPMD',n:'SPDR Portfolio S&P 400 Mid Cap',s:'Broad',focus:'Mid Cap',er:0.03,h:[]},
+  {t:'IJK',n:'iShares S&P Mid-Cap 400 Growth',s:'Broad',focus:'Mid Cap Growth',er:0.17,h:[]},
+  {t:'IJJ',n:'iShares S&P Mid-Cap 400 Value',s:'Broad',focus:'Mid Cap Value',er:0.18,h:[]},
+  {t:'IWR',n:'iShares Russell Mid-Cap',s:'Broad',focus:'Mid Cap',er:0.19,h:[]},
+  {t:'IWP',n:'iShares Russell Mid-Cap Growth',s:'Broad',focus:'Mid Cap Growth',er:0.23,h:[]},
+  {t:'IWS',n:'iShares Russell Mid-Cap Value',s:'Broad',focus:'Mid Cap Value',er:0.23,h:[]},
+  {t:'VXF',n:'Vanguard Extended Market',s:'Broad',focus:'Extended Market',er:0.05,h:[]},
+  {t:'IWO',n:'iShares Russell 2000 Growth',s:'Broad',focus:'Small Cap Growth',er:0.24,h:[]},
+  {t:'IWN',n:'iShares Russell 2000 Value',s:'Broad',focus:'Small Cap Value',er:0.24,h:[]},
+  {t:'VIOO',n:'Vanguard S&P Small-Cap 600',s:'Broad',focus:'Small Cap',er:0.1,h:[]},
+  {t:'SLY',n:'SPDR S&P 600 Small Cap',s:'Broad',focus:'Small Cap',er:0.15,h:[]},
+  {t:'SPSM',n:'SPDR Portfolio S&P 600 Small Cap',s:'Broad',focus:'Small Cap',er:0.03,h:[]},
+  {t:'IJS',n:'iShares S&P Small-Cap 600 Value',s:'Broad',focus:'Small Cap Value',er:0.18,h:[]},
+  {t:'IJT',n:'iShares S&P Small-Cap 600 Growth',s:'Broad',focus:'Small Cap Growth',er:0.18,h:[]},
+  {t:'VTWO',n:'Vanguard Russell 2000',s:'Broad',focus:'Russell 2000',er:0.1,h:[]},
+  {t:'QQQJ',n:'Invesco NASDAQ Next Gen 100',s:'Broad',focus:'Nasdaq Next 100',er:0.15,h:[]},
+  {t:'QQQE',n:'Direxion NASDAQ-100 Equal Weighted',s:'Broad',focus:'Nasdaq 100 Equal Weight',er:0.35,h:[]},
+  {t:'EQAL',n:'Invesco Russell 1000 Equal Weight',s:'Broad',focus:'Equal Weight',er:0.2,h:[]},
+  {t:'SPHB',n:'Invesco S&P 500 High Beta',s:'Broad',focus:'High Beta',er:0.25,h:[]},
+  {t:'MAGS',n:'Roundhill Magnificent Seven',s:'Thematic',focus:'Mag 7',er:0.29,h:[['AAPL',14.2],['MSFT',14.2],['GOOGL',14.2],['AMZN',14.2],['META',14.2],['NVDA',14.2],['TSLA',14.2]]},
+  {t:'QTEC',n:'First Trust NASDAQ-100 Technology',s:'Technology',focus:'Nasdaq 100 Tech',er:0.55,h:[]},
+  {t:'SOXQ',n:'Invesco PHLX Semiconductor',s:'Technology',focus:'Semiconductors',er:0.19,h:[['NVDA',10.2],['AVGO',9],['AMD',7.8],['QCOM',6],['TXN',5.5],['AMAT',5],['LRCX',4.5],['KLAC',4.4],['MU',4.2],['INTC',3.5]]},
+  {t:'QTUM',n:'Defiance Quantum ETF',s:'Technology',focus:'Quantum Computing',er:0.4,h:[]},
+  {t:'XT',n:'iShares Exponential Technologies',s:'Technology',focus:'Exponential Tech',er:0.46,h:[]},
+  {t:'SRVR',n:'Pacer Data & Infrastructure Real Estate',s:'Thematic',focus:'Data Centers',er:0.6,h:[]},
+  {t:'GRID',n:'First Trust NASDAQ Clean Edge Smart Grid',s:'Industrials',focus:'Smart Grid',er:0.56,h:[]},
+  {t:'FIVG',n:'Defiance Next Gen Connectivity',s:'Technology',focus:'5G',er:0.3,h:[]},
+  {t:'SNSR',n:'Global X Internet of Things',s:'Technology',focus:'IoT',er:0.68,h:[]},
+  {t:'PRNT',n:'ARK 3D Printing',s:'Technology',focus:'3D Printing',er:0.66,h:[]},
+  {t:'ONLN',n:'ProShares Online Retail',s:'Consumer Disc',focus:'E-commerce',er:0.58,h:[]},
+  {t:'IBUY',n:'Amplify Online Retail',s:'Consumer Disc',focus:'E-commerce',er:0.65,h:[]},
+  {t:'QCLN',n:'First Trust NASDAQ Clean Edge Green Energy',s:'Thematic',focus:'Clean Energy',er:0.58,h:[]},
+  {t:'ARKX',n:'ARK Space Exploration',s:'Thematic',focus:'Space',er:0.75,h:[]},
+  {t:'UFO',n:'Procure Space ETF',s:'Thematic',focus:'Space',er:0.75,h:[]},
+  {t:'ROKT',n:'SPDR S&P Kensho Final Frontiers',s:'Thematic',focus:'Space & Defense',er:0.45,h:[]},
+  {t:'SHLD',n:'Global X Defense Tech',s:'Industrials',focus:'Defense Tech',er:0.5,h:[]},
+  {t:'PPA',n:'Invesco Aerospace & Defense',s:'Industrials',focus:'Aerospace & Defense',er:0.58,h:[['RTX',20.5],['BA',15.5],['LMT',8.5],['GE',7.5],['NOC',6.5],['GD',5.5],['TDG',4.5],['HWM',4],['AXON',3.5],['HII',2.5]]},
+  {t:'NUKZ',n:'Range Nuclear Renaissance',s:'Utilities',focus:'Nuclear',er:0.85,h:[]},
+  {t:'UTES',n:'Virtus Reaves Utilities',s:'Utilities',focus:'Utilities',er:0.49,h:[]},
+  {t:'KRBN',n:'KraneShares Global Carbon',s:'Thematic',focus:'Carbon Credits',er:0.78,h:[]},
+  {t:'GUNR',n:'FlexShares Global Upstream Natural Resources',s:'Materials',focus:'Natural Resources',er:0.46,h:[]},
+  {t:'SIL',n:'Global X Silver Miners',s:'Materials',focus:'Silver Miners',er:0.65,h:[]},
+  {t:'SILJ',n:'ETFMG Prime Junior Silver Miners',s:'Materials',focus:'Junior Silver Miners',er:0.69,h:[]},
+  {t:'RING',n:'iShares MSCI Global Gold Miners',s:'Materials',focus:'Gold Miners',er:0.39,h:[]},
+  {t:'SLX',n:'VanEck Steel ETF',s:'Materials',focus:'Steel',er:0.56,h:[]},
+  {t:'HAP',n:'VanEck Natural Resources',s:'Materials',focus:'Natural Resources',er:0.5,h:[]},
+  {t:'GNOM',n:'Global X Genomics & Biotech',s:'Healthcare',focus:'Genomics',er:0.5,h:[]},
+  {t:'IDNA',n:'iShares Genomics Immunology & Healthcare',s:'Healthcare',focus:'Genomics',er:0.47,h:[]},
+  {t:'HTEC',n:'ROBO Global Healthcare Tech',s:'Healthcare',focus:'HealthTech',er:0.68,h:[]},
+  {t:'BBH',n:'VanEck Biotech',s:'Healthcare',focus:'Biotech',er:0.35,h:[]},
+  {t:'FBT',n:'First Trust NYSE Arca Biotechnology',s:'Healthcare',focus:'Biotech',er:0.54,h:[]},
+  {t:'CNCR',n:'Loncar Cancer Immunotherapy',s:'Healthcare',focus:'Oncology',er:0.79,h:[]},
+  {t:'FHLC',n:'Fidelity MSCI Health Care',s:'Healthcare',focus:'Health Care',er:0.08,h:[['LLY',10],['UNH',7],['JNJ',6.5],['ABBV',5],['MRK',4.8],['TMO',3.8],['ABT',3.6],['DHR',2.8],['PFE',2.6],['AMGN',2.4]]},
+  {t:'FNCL',n:'Fidelity MSCI Financials',s:'Financials',focus:'Financials',er:0.08,h:[['BRK-B',11.5],['JPM',9.5],['V',7],['MA',6],['BAC',4.5],['WFC',3.8],['GS',2.7],['MS',2.4],['AXP',2.3],['BLK',2.1]]},
+  {t:'SCHF',n:'Schwab International Equity',s:'International',focus:'Developed ex-US',er:0.03,h:[]},
+  {t:'SPDW',n:'SPDR Portfolio Developed World ex-US',s:'International',focus:'Developed ex-US',er:0.03,h:[]},
+  {t:'IXUS',n:'iShares Core MSCI Total International',s:'International',focus:'Intl Total',er:0.07,h:[]},
+  {t:'VYMI',n:'Vanguard International High Dividend',s:'International',focus:'Intl Dividend',er:0.22,h:[]},
+  {t:'IDEV',n:'iShares Core MSCI International Developed',s:'International',focus:'Developed Markets',er:0.04,h:[]},
+  {t:'EFAV',n:'iShares MSCI EAFE Min Vol',s:'International',focus:'EAFE Min Vol',er:0.2,h:[]},
+  {t:'EEMV',n:'iShares MSCI EM Min Vol',s:'International',focus:'EM Min Vol',er:0.25,h:[]},
+  {t:'IQLT',n:'iShares MSCI Intl Quality',s:'International',focus:'Intl Quality',er:0.3,h:[]},
+  {t:'FLCH',n:'Franklin FTSE China',s:'International',focus:'China',er:0.19,h:[]},
+  {t:'GXC',n:'SPDR S&P China',s:'International',focus:'China',er:0.59,h:[]},
+  {t:'CQQQ',n:'Invesco China Technology',s:'International',focus:'China Tech',er:0.65,h:[]},
+  {t:'ASHR',n:'Xtrackers Harvest CSI 300 China A',s:'International',focus:'China A-Shares',er:0.65,h:[]},
+  {t:'FLJP',n:'Franklin FTSE Japan',s:'International',focus:'Japan',er:0.09,h:[]},
+  {t:'JPXN',n:'iShares JPX-Nikkei 400',s:'International',focus:'Japan',er:0.48,h:[]},
+  {t:'SCZ',n:'iShares MSCI EAFE Small-Cap',s:'International',focus:'Intl Small Cap',er:0.39,h:[]},
+  {t:'IEUR',n:'iShares Core MSCI Europe',s:'International',focus:'Europe',er:0.09,h:[]},
+  {t:'FLGB',n:'Franklin FTSE United Kingdom',s:'International',focus:'UK',er:0.09,h:[]},
+  {t:'FLGR',n:'Franklin FTSE Germany',s:'International',focus:'Germany',er:0.09,h:[]},
+  {t:'FLFR',n:'Franklin FTSE France',s:'International',focus:'France',er:0.09,h:[]},
+  {t:'FLBR',n:'Franklin FTSE Brazil',s:'International',focus:'Brazil',er:0.19,h:[]},
+  {t:'FLMX',n:'Franklin FTSE Mexico',s:'International',focus:'Mexico',er:0.19,h:[]},
+  {t:'FLIN',n:'Franklin FTSE India',s:'International',focus:'India',er:0.19,h:[]},
+  {t:'FLTW',n:'Franklin FTSE Taiwan',s:'International',focus:'Taiwan',er:0.19,h:[]},
+  {t:'FLKR',n:'Franklin FTSE South Korea',s:'International',focus:'South Korea',er:0.09,h:[]},
+  {t:'FLCA',n:'Franklin FTSE Canada',s:'International',focus:'Canada',er:0.09,h:[]},
+  {t:'FLAU',n:'Franklin FTSE Australia',s:'International',focus:'Australia',er:0.09,h:[]},
+  {t:'SPEM',n:'SPDR Portfolio Emerging Markets',s:'International',focus:'Emerging Markets',er:0.07,h:[]},
+  {t:'DGS',n:'WisdomTree EM SmallCap Dividend',s:'International',focus:'EM Small Cap Dividend',er:0.58,h:[]},
+  {t:'GVAL',n:'Cambria Global Value',s:'International',focus:'Global Value',er:0.69,h:[]},
+  {t:'IVLU',n:'iShares MSCI Intl Value Factor',s:'International',focus:'Intl Value',er:0.3,h:[]},
+  {t:'EMGF',n:'iShares MSCI EM Multifactor',s:'International',focus:'EM Multifactor',er:0.25,h:[]},
+  {t:'EEMA',n:'iShares MSCI Emerging Markets Asia',s:'International',focus:'EM Asia',er:0.49,h:[]},
+  {t:'EWJV',n:'iShares MSCI Japan Value',s:'International',focus:'Japan Value',er:0.15,h:[]},
+  {t:'EWX',n:'SPDR S&P Emerging Markets Small Cap',s:'International',focus:'EM Small Cap',er:0.65,h:[]},
+  {t:'SPAB',n:'SPDR Portfolio Aggregate Bond',s:'Bonds',focus:'US Aggregate',er:0.03,h:[]},
+  {t:'SCHZ',n:'Schwab US Aggregate Bond',s:'Bonds',focus:'US Aggregate',er:0.03,h:[]},
+  {t:'IUSB',n:'iShares Core Total USD Bond',s:'Bonds',focus:'US Total Bond',er:0.06,h:[]},
+  {t:'FBND',n:'Fidelity Total Bond',s:'Bonds',focus:'Total Bond',er:0.36,h:[]},
+  {t:'BOND',n:'PIMCO Active Bond',s:'Bonds',focus:'Active Bond',er:0.57,h:[]},
+  {t:'GBF',n:'iShares Government/Credit Bond',s:'Bonds',focus:'Gov/Credit',er:0.2,h:[]},
+  {t:'IGIB',n:'iShares 5-10 Year Investment Grade Corp',s:'Bonds',focus:'IG Corporate Intermediate',er:0.04,h:[]},
+  {t:'IGLB',n:'iShares 10+ Year Investment Grade Corp',s:'Bonds',focus:'IG Corporate Long',er:0.04,h:[]},
+  {t:'VGIT',n:'Vanguard Intermediate-Term Treasury',s:'Bonds',focus:'Treasury 3-10Y',er:0.04,h:[]},
+  {t:'VGLT',n:'Vanguard Long-Term Treasury',s:'Bonds',focus:'Treasury 10Y+',er:0.04,h:[]},
+  {t:'VGSH',n:'Vanguard Short-Term Treasury',s:'Bonds',focus:'Treasury 1-3Y',er:0.04,h:[]},
+  {t:'SCHO',n:'Schwab Short-Term US Treasury',s:'Bonds',focus:'Treasury 1-3Y',er:0.03,h:[]},
+  {t:'SCHR',n:'Schwab Intermediate-Term US Treasury',s:'Bonds',focus:'Treasury 3-10Y',er:0.03,h:[]},
+  {t:'SPTL',n:'SPDR Portfolio Long Term Treasury',s:'Bonds',focus:'Treasury Long',er:0.03,h:[]},
+  {t:'SPTI',n:'SPDR Portfolio Intermediate Term Treasury',s:'Bonds',focus:'Treasury Intermediate',er:0.03,h:[]},
+  {t:'SPTS',n:'SPDR Portfolio Short Term Treasury',s:'Bonds',focus:'Treasury Short',er:0.03,h:[]},
+  {t:'VMBS',n:'Vanguard Mortgage-Backed Securities',s:'Bonds',focus:'MBS',er:0.04,h:[]},
+  {t:'SPIP',n:'SPDR Portfolio TIPS',s:'Bonds',focus:'TIPS',er:0.12,h:[]},
+  {t:'SLQD',n:'iShares 0-5 Year Investment Grade Corp',s:'Bonds',focus:'IG Corporate Short',er:0.06,h:[]},
+  {t:'VCLT',n:'Vanguard Long-Term Corporate Bond',s:'Bonds',focus:'IG Corporate Long',er:0.04,h:[]},
+  {t:'HYLB',n:'Xtrackers USD High Yield Corporate',s:'Bonds',focus:'High Yield',er:0.15,h:[]},
+  {t:'SHYG',n:'iShares 0-5 Year High Yield Corp',s:'Bonds',focus:'High Yield Short',er:0.3,h:[]},
+  {t:'SPHY',n:'SPDR Portfolio High Yield Bond',s:'Bonds',focus:'High Yield',er:0.05,h:[]},
+  {t:'EMHY',n:'iShares J.P. Morgan EM High Yield Bond',s:'Bonds',focus:'EM High Yield',er:0.5,h:[]},
+  {t:'HYMB',n:'SPDR Nuveen Bloomberg High Yield Muni',s:'Bonds',focus:'High Yield Muni',er:0.35,h:[]},
+  {t:'ITM',n:'VanEck Intermediate Muni',s:'Bonds',focus:'Muni Intermediate',er:0.18,h:[]},
+  {t:'NEAR',n:'iShares Short Maturity Bond Active',s:'Bonds',focus:'Ultra Short',er:0.25,h:[]},
+  {t:'GSY',n:'Invesco Ultra Short Duration',s:'Bonds',focus:'Ultra Short',er:0.22,h:[]},
+  {t:'GLDM',n:'SPDR Gold MiniShares',s:'Commodities',focus:'Gold',er:0.1,h:[]},
+  {t:'BAR',n:'GraniteShares Gold Trust',s:'Commodities',focus:'Gold',er:0.17,h:[]},
+  {t:'SGOL',n:'abrdn Physical Gold',s:'Commodities',focus:'Gold',er:0.17,h:[]},
+  {t:'AAAU',n:'Goldman Sachs Physical Gold',s:'Commodities',focus:'Gold',er:0.18,h:[]},
+  {t:'SIVR',n:'abrdn Physical Silver',s:'Commodities',focus:'Silver',er:0.3,h:[]},
+  {t:'OUNZ',n:'VanEck Merk Gold',s:'Commodities',focus:'Gold',er:0.25,h:[]},
+  {t:'GLTR',n:'abrdn Physical Precious Metals Basket',s:'Commodities',focus:'Precious Metals',er:0.6,h:[]},
+  {t:'USCI',n:'US Commodity Index Fund',s:'Commodities',focus:'Diversified Commodities',er:0.8,h:[]},
+  {t:'COMT',n:'iShares GSCI Commodity Dynamic Roll',s:'Commodities',focus:'Diversified Commodities',er:0.48,h:[]},
+  {t:'FTGC',n:'First Trust Global Tactical Commodity',s:'Commodities',focus:'Diversified Commodities',er:0.95,h:[]},
+  {t:'USL',n:'United States 12 Month Oil',s:'Commodities',focus:'Crude Oil',er:0.85,h:[]},
+  {t:'UGA',n:'United States Gasoline',s:'Commodities',focus:'Gasoline',er:0.75,h:[]},
+  {t:'DBO',n:'Invesco DB Oil Fund',s:'Commodities',focus:'Crude Oil',er:0.77,h:[]},
+  {t:'UCO',n:'ProShares Ultra Bloomberg Crude Oil',s:'Commodities',focus:'Leveraged 2x Oil',er:0.95,h:[]},
+  {t:'BOIL',n:'ProShares Ultra Bloomberg Natural Gas',s:'Commodities',focus:'Leveraged 2x Nat Gas',er:0.95,h:[]},
+  {t:'KOLD',n:'ProShares UltraShort Bloomberg Natural Gas',s:'Commodities',focus:'Inverse 2x Nat Gas',er:0.95,h:[]},
+  {t:'UGL',n:'ProShares Ultra Gold',s:'Commodities',focus:'Leveraged 2x Gold',er:0.95,h:[]},
+  {t:'AGQ',n:'ProShares Ultra Silver',s:'Commodities',focus:'Leveraged 2x Silver',er:0.95,h:[]},
+  {t:'ZSL',n:'ProShares UltraShort Silver',s:'Commodities',focus:'Inverse 2x Silver',er:0.95,h:[]},
+  {t:'SCO',n:'ProShares UltraShort Bloomberg Crude Oil',s:'Commodities',focus:'Inverse 2x Oil',er:0.95,h:[]},
+  {t:'BTC',n:'Grayscale Bitcoin Mini Trust',s:'Thematic',focus:'Bitcoin Spot',er:0.15,h:[]},
+  {t:'BTCO',n:'Invesco Galaxy Bitcoin ETF',s:'Thematic',focus:'Bitcoin Spot',er:0.25,h:[]},
+  {t:'ARKB',n:'ARK 21Shares Bitcoin ETF',s:'Thematic',focus:'Bitcoin Spot',er:0.21,h:[]},
+  {t:'BITB',n:'Bitwise Bitcoin ETF',s:'Thematic',focus:'Bitcoin Spot',er:0.2,h:[]},
+  {t:'HODL',n:'VanEck Bitcoin ETF',s:'Thematic',focus:'Bitcoin Spot',er:0.2,h:[]},
+  {t:'EZBC',n:'Franklin Bitcoin ETF',s:'Thematic',focus:'Bitcoin Spot',er:0.19,h:[]},
+  {t:'GBTC',n:'Grayscale Bitcoin Trust',s:'Thematic',focus:'Bitcoin Spot',er:1.5,h:[]},
+  {t:'ETHA',n:'iShares Ethereum Trust',s:'Thematic',focus:'Ethereum Spot',er:0.25,h:[]},
+  {t:'FETH',n:'Fidelity Ethereum Fund',s:'Thematic',focus:'Ethereum Spot',er:0.25,h:[]},
+  {t:'ETHW',n:'Bitwise Ethereum ETF',s:'Thematic',focus:'Ethereum Spot',er:0.2,h:[]},
+  {t:'QETH',n:'Invesco Galaxy Ethereum ETF',s:'Thematic',focus:'Ethereum Spot',er:0.25,h:[]},
+  {t:'BITW',n:'Bitwise 10 Crypto Index Fund',s:'Thematic',focus:'Crypto Index',er:2.5,h:[]},
+  {t:'BKCH',n:'Global X Blockchain',s:'Thematic',focus:'Blockchain Equities',er:0.5,h:[]},
+  {t:'SPYD',n:'SPDR Portfolio S&P 500 High Dividend',s:'Dividend',focus:'High Dividend',er:0.07,h:[]},
+  {t:'DIV',n:'Global X SuperDividend US',s:'Dividend',focus:'High Dividend',er:0.45,h:[]},
+  {t:'SPYI',n:'NEOS S&P 500 High Income',s:'Dividend',focus:'Option Income',er:0.68,h:[]},
+  {t:'QQQI',n:'NEOS Nasdaq-100 High Income',s:'Dividend',focus:'Option Income',er:0.68,h:[]},
+  {t:'SDIV',n:'Global X SuperDividend',s:'Dividend',focus:'Global High Dividend',er:0.58,h:[]},
+  {t:'DVYE',n:'iShares Emerging Markets Dividend',s:'Dividend',focus:'EM Dividend',er:0.49,h:[]},
+  {t:'PFFD',n:'Global X US Preferred',s:'Dividend',focus:'Preferred Stock',er:0.23,h:[]},
+  {t:'PGX',n:'Invesco Preferred',s:'Dividend',focus:'Preferred Stock',er:0.5,h:[]},
+  {t:'VRP',n:'Invesco Variable Rate Preferred',s:'Dividend',focus:'Preferred Stock',er:0.5,h:[]},
+  {t:'PFXF',n:'VanEck Preferred Securities ex Financials',s:'Dividend',focus:'Preferred Stock',er:0.4,h:[]},
+  {t:'VIGI',n:'Vanguard International Dividend Appreciation',s:'Dividend',focus:'Intl Dividend Growth',er:0.15,h:[]},
+  {t:'SCHY',n:'Schwab International Dividend Equity',s:'Dividend',focus:'Intl Dividend',er:0.14,h:[]},
+  {t:'CGDV',n:'Capital Group Dividend Value',s:'Dividend',focus:'Dividend Value',er:0.33,h:[]},
+  {t:'QLD',n:'ProShares Ultra QQQ',s:'Thematic',focus:'Leveraged 2x NASDAQ',er:0.95,h:[['AAPL',9],['MSFT',8.6],['NVDA',8.4],['AMZN',5.6],['META',4.7],['AVGO',4.6],['GOOGL',2.7],['GOOG',2.6],['TSLA',2.5],['COST',2.3]]},
+  {t:'SSO',n:'ProShares Ultra S&P500',s:'Thematic',focus:'Leveraged 2x S&P 500',er:0.89,h:[['AAPL',7],['MSFT',6.5],['NVDA',5.8],['AMZN',3.5],['META',2.5],['GOOGL',2.1],['GOOG',1.8],['BRK-B',1.7],['AVGO',1.7],['TSLA',1.5]]},
+  {t:'UDOW',n:'ProShares UltraPro Dow30',s:'Thematic',focus:'Leveraged 3x Dow',er:0.95,h:[['UNH',9.5],['GS',7.8],['MSFT',6.2],['HD',5.2],['SHW',5],['CAT',4.8],['AMGN',4.5],['CRM',4.3],['V',4],['AXP',3.9]]},
+  {t:'DDM',n:'ProShares Ultra Dow30',s:'Thematic',focus:'Leveraged 2x Dow',er:0.95,h:[['UNH',9.5],['GS',7.8],['MSFT',6.2],['HD',5.2],['SHW',5],['CAT',4.8],['AMGN',4.5],['CRM',4.3],['V',4],['AXP',3.9]]},
+  {t:'SDS',n:'ProShares UltraShort S&P500',s:'Thematic',focus:'Inverse 2x S&P 500',er:0.89,h:[]},
+  {t:'QID',n:'ProShares UltraShort QQQ',s:'Thematic',focus:'Inverse 2x NASDAQ',er:0.95,h:[]},
+  {t:'SH',n:'ProShares Short S&P500',s:'Thematic',focus:'Inverse 1x S&P 500',er:0.89,h:[]},
+  {t:'PSQ',n:'ProShares Short QQQ',s:'Thematic',focus:'Inverse 1x NASDAQ',er:0.95,h:[]},
+  {t:'DOG',n:'ProShares Short Dow30',s:'Thematic',focus:'Inverse 1x Dow',er:0.95,h:[]},
+  {t:'SPXU',n:'ProShares UltraPro Short S&P500',s:'Thematic',focus:'Inverse 3x S&P 500',er:0.91,h:[]},
+  {t:'SDOW',n:'ProShares UltraPro Short Dow30',s:'Thematic',focus:'Inverse 3x Dow',er:0.95,h:[]},
+  {t:'TECL',n:'Direxion Daily Technology Bull 3X',s:'Thematic',focus:'Leveraged 3x Tech',er:0.93,h:[['AAPL',16.8],['MSFT',15.8],['NVDA',13.8],['AVGO',4.5],['CRM',2.5],['ORCL',2.4],['AMD',1.9],['CSCO',1.7],['ACN',1.5],['ADBE',1.4]]},
+  {t:'TECS',n:'Direxion Daily Technology Bear 3X',s:'Thematic',focus:'Inverse 3x Tech',er:1.0,h:[]},
+  {t:'FAS',n:'Direxion Daily Financial Bull 3X',s:'Thematic',focus:'Leveraged 3x Financials',er:0.91,h:[['BRK-B',12.5],['JPM',10],['V',7.5],['MA',6.5],['BAC',4.7],['WFC',4],['GS',2.8],['MS',2.5],['AXP',2.4],['BLK',2.2]]},
+  {t:'FAZ',n:'Direxion Daily Financial Bear 3X',s:'Thematic',focus:'Inverse 3x Financials',er:1.0,h:[]},
+  {t:'CURE',n:'Direxion Daily Healthcare Bull 3X',s:'Thematic',focus:'Leveraged 3x Healthcare',er:0.93,h:[['LLY',10.5],['UNH',7.5],['JNJ',7],['ABBV',5.5],['MRK',5],['TMO',4],['ABT',3.8],['DHR',3],['PFE',2.8],['AMGN',2.5]]},
+  {t:'DRN',n:'Direxion Daily Real Estate Bull 3X',s:'Thematic',focus:'Leveraged 3x Real Estate',er:0.99,h:[]},
+  {t:'DRV',n:'Direxion Daily Real Estate Bear 3X',s:'Thematic',focus:'Inverse 3x Real Estate',er:1.06,h:[]},
+  {t:'NAIL',n:'Direxion Daily Homebuilders Bull 3X',s:'Thematic',focus:'Leveraged 3x Homebuilders',er:0.95,h:[]},
+  {t:'YINN',n:'Direxion Daily FTSE China Bull 3X',s:'Thematic',focus:'Leveraged 3x China',er:1.5,h:[]},
+  {t:'YANG',n:'Direxion Daily FTSE China Bear 3X',s:'Thematic',focus:'Inverse 3x China',er:1.5,h:[]},
+  {t:'EDC',n:'Direxion Daily MSCI Emerging Markets Bull 3X',s:'Thematic',focus:'Leveraged 3x EM',er:1.08,h:[]},
+  {t:'EDZ',n:'Direxion Daily MSCI Emerging Markets Bear 3X',s:'Thematic',focus:'Inverse 3x EM',er:1.08,h:[]},
+  {t:'TZA',n:'Direxion Daily Small Cap Bear 3X',s:'Thematic',focus:'Inverse 3x Small Cap',er:1.01,h:[]},
+  {t:'FNGU',n:'MicroSectors FANG+ 3X Leveraged',s:'Thematic',focus:'Leveraged 3x FANG+',er:0.95,h:[]},
+  {t:'FNGD',n:'MicroSectors FANG+ -3X Inverse',s:'Thematic',focus:'Inverse 3x FANG+',er:0.95,h:[]},
+  {t:'BULZ',n:'MicroSectors Solactive FANG & Innovation 3X',s:'Thematic',focus:'Leveraged 3x Tech',er:0.95,h:[]},
+  {t:'SPUU',n:'Direxion Daily S&P 500 Bull 2X',s:'Thematic',focus:'Leveraged 2x S&P 500',er:0.6,h:[['AAPL',7],['MSFT',6.5],['NVDA',5.8],['AMZN',3.5],['META',2.5],['GOOGL',2.1],['GOOG',1.8],['BRK-B',1.7],['AVGO',1.7],['TSLA',1.5]]},
+  {t:'FNGS',n:'MicroSectors FANG+ ETN',s:'Thematic',focus:'FANG+',er:0.58,h:[]},
+  {t:'LRGF',n:'iShares MSCI USA Multifactor',s:'Broad',focus:'Multifactor',er:0.08,h:[]},
+  {t:'VFMF',n:'Vanguard US Multifactor',s:'Broad',focus:'Multifactor',er:0.18,h:[]},
+  {t:'FDLO',n:'Fidelity Low Volatility Factor',s:'Broad',focus:'Low Volatility',er:0.29,h:[]},
+  {t:'FDMO',n:'Fidelity Momentum Factor',s:'Broad',focus:'Momentum',er:0.29,h:[]},
+  {t:'FQAL',n:'Fidelity Quality Factor',s:'Broad',focus:'Quality',er:0.29,h:[]},
+  {t:'JQUA',n:'JPMorgan US Quality Factor',s:'Broad',focus:'Quality',er:0.12,h:[]},
+  {t:'JMOM',n:'JPMorgan US Momentum Factor',s:'Broad',focus:'Momentum',er:0.12,h:[]},
+  {t:'SUSA',n:'iShares MSCI USA ESG Select',s:'Broad',focus:'ESG',er:0.25,h:[]},
+  {t:'CRBN',n:'iShares MSCI ACWI Low Carbon Target',s:'Broad',focus:'Low Carbon',er:0.2,h:[]},
+  {t:'SCHK',n:'Schwab 1000 Index',s:'Broad',focus:'Russell 1000',er:0.05,h:[['AAPL',6.3],['MSFT',5.9],['NVDA',5.2],['AMZN',3.2],['META',2.3],['GOOGL',1.9],['GOOG',1.6],['BRK-B',1.5],['AVGO',1.5],['TSLA',1.4]]},
+  {t:'VFLO',n:'VictoryShares Free Cash Flow',s:'Broad',focus:'Free Cash Flow',er:0.39,h:[]},
+  {t:'COWG',n:'Pacer US Large Cap Cash Cows Growth Leaders',s:'Broad',focus:'Cash Flow Growth',er:0.49,h:[]},
+  {t:'SPGP',n:'Invesco S&P 500 GARP',s:'Broad',focus:'GARP',er:0.36,h:[]},
+  {t:'SPMO',n:'Invesco S&P 500 Momentum',s:'Broad',focus:'Momentum',er:0.13,h:[]},
+  {t:'RWR',n:'SPDR Dow Jones REIT',s:'Real Estate',focus:'REITs',er:0.25,h:[]},
+  {t:'FREL',n:'Fidelity MSCI Real Estate',s:'Real Estate',focus:'Real Estate',er:0.08,h:[]},
+  {t:'ICF',n:'iShares Cohen & Steers REIT',s:'Real Estate',focus:'REITs',er:0.32,h:[]},
+  {t:'BBRE',n:'JPMorgan BetaBuilders MSCI US REIT',s:'Real Estate',focus:'REITs',er:0.11,h:[]},
+  {t:'KBWR',n:'Invesco KBW Regional Banking',s:'Financials',focus:'Regional Banks',er:0.35,h:[]},
+  {t:'IYG',n:'iShares US Financial Services',s:'Financials',focus:'Financial Services',er:0.38,h:[]},
+  {t:'IAT',n:'iShares US Regional Banks',s:'Financials',focus:'Regional Banks',er:0.38,h:[]},
+  {t:'IEZ',n:'iShares US Oil Equipment & Services',s:'Energy',focus:'Oil Services',er:0.38,h:[]},
+  {t:'IEO',n:'iShares US Oil & Gas Exploration & Production',s:'Energy',focus:'Oil & Gas E&P',er:0.38,h:[]},
+  {t:'PXE',n:'Invesco Energy Exploration & Production',s:'Energy',focus:'Oil & Gas E&P',er:0.63,h:[]},
+  {t:'FILL',n:'iShares MSCI Global Energy Producers',s:'Energy',focus:'Global Energy',er:0.39,h:[]},
+  {t:'MLPA',n:'Global X MLP',s:'Energy',focus:'MLPs',er:0.45,h:[]},
+  {t:'MLPX',n:'Global X MLP & Energy Infrastructure',s:'Energy',focus:'MLPs',er:0.45,h:[]},
+  {t:'TPYP',n:'Tortoise North American Pipeline',s:'Energy',focus:'Pipelines',er:0.4,h:[]},
+  {t:'PUI',n:'Invesco DWA Utilities Momentum',s:'Utilities',focus:'Utilities',er:0.6,h:[]},
+  {t:'BIZD',n:'VanEck BDC Income',s:'Financials',focus:'BDCs',er:0.4,h:[]},
+  {t:'PBS',n:'Invesco Dynamic Media',s:'Communication',focus:'Media',er:0.63,h:[]},
+  {t:'NERD',n:'Roundhill Video Games',s:'Communication',focus:'Video Games',er:0.5,h:[]}
 ];
 
 // ── Screener state
@@ -3387,8 +4083,9 @@ function addStockToCedears(ticker) {
     carteras: state.carteras.length ? [state.carteras[0].id] : [],
     cantidad: 0,
     pCompra: 0,
-    pActual: d.price || 0,
-    target: d.target || 0,
+    pActual: 0,
+    target: 0,
+    _tgtUp: d.upside ?? null,   // el target del screener está en USD: se convierte a pesos con el % de upside
     ratio: 1,
     fechaIngreso: today,
     rendInception: 0,
@@ -3396,6 +4093,7 @@ function addStockToCedears(ticker) {
   state.cedears.push(newRow);
   renderCedears();
   updateBadges();
+  autoFillPrices('cedears', [newRow.id]);
   closePanel();
   switchTab('cedears', document.querySelector('[data-tab="cedears"]'));
   alert(`✓ ${ticker} agregado a CEDEARs/ETFs.\\n\\nCompletá los campos Cantidad y P.Compra para que se calculen rendimientos.`);
@@ -3422,6 +4120,7 @@ function addEtfToCedears(ticker) {
   renderCedears();
   updateBadges();
   closeEtfPanel();
+  autoFillPrices('cedears', [newRow.id]);
   switchTab('cedears', document.querySelector('[data-tab="cedears"]'));
   alert(`✓ ${ticker} agregado a CEDEARs/ETFs.`);
 }
@@ -3484,6 +4183,10 @@ function initScreenerUI() {
     const miss = Object.values(stockData).some(d => d.status !== 'ok');
     const rb = document.getElementById('retryBtn'); if (rb && miss) rb.style.display = 'inline-block';
   }
+  try {
+    const last = +localStorage.getItem(PX_LAST_KEY) || 0;
+    if (NETLIFY_TARGET_FN && Date.now() - last > PX_STALE_MS) setTimeout(() => refreshAllPrices(false), 1500);
+  } catch(e) {}
   applyScreenerFilters();
 }
 
