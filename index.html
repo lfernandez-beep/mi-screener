@@ -850,6 +850,35 @@ function updateBadges() {
   document.getElementById('badge-cedears').textContent  = state.cedears.length;
 }
 
+// ── Fechas: el navegador dispara "change" con cada dígito del año (0002, 0020, 0202…).
+// Solo se guarda una fecha completa y razonable, y la tabla se redibuja recién al salir del campo
+// (antes se redibujaba en cada dígito y el cursor se perdía con el año "2").
+const _pendingRender = {};
+function validDateStr(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return false;
+  const y = +v.slice(0, 4);
+  return y >= 1990 && y <= 2100 && !isNaN(new Date(v).getTime());
+}
+function dateEdit(type, id, field, el) {
+  const v = el.value;
+  if (!validDateStr(v)) return;     // vacío o año a medio tipear: se ignora y se conserva la fecha guardada
+  updateField(type, id, field, v);
+  _pendingRender[type] = true;
+}
+function safeRender(type) {
+  const a = document.activeElement;
+  if (a && a.classList && a.classList.contains('date-edit')) { _pendingRender[type] = true; return; }
+  renderTable(type);
+}
+document.addEventListener('focusout', (e) => {
+  if (!e.target.classList || !e.target.classList.contains('date-edit')) return;
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('date-edit')) return;                       // pasó a otro campo de fecha
+    for (const t of Object.keys(_pendingRender)) { if (_pendingRender[t]) { _pendingRender[t] = false; renderTable(t); } }
+  }, 0);
+});
+
 // ═══════════════ RENDER BONOS
 function renderBonos() {
   document.getElementById('body-bonos').innerHTML = state.bonos.map(b=>{
@@ -864,8 +893,8 @@ function renderBonos() {
       <td>${cc(formatMoney(mv))}</td>
       <td>${inp(b.tir,'number','TIR%',`updateField('bonos',${b.id},'tir',+this.value)`)}</td>
       <td>${inp(b.duration,'number','dur',`updateField('bonos',${b.id},'duration',+this.value)`)}</td>
-      <td><input type="date" class="date-edit" value="${b.venc||''}" onchange="updateField('bonos',${b.id},'venc',this.value)"></td>
-      <td><input type="date" class="date-edit" value="${b.fechaIngreso||''}" onchange="updateField('bonos',${b.id},'fechaIngreso',this.value);renderBonos()"></td>
+      <td><input type="date" class="date-edit" value="${b.venc||''}" onchange="dateEdit('bonos',${b.id},'venc',this)"></td>
+      <td><input type="date" class="date-edit" value="${b.fechaIngreso||''}" onchange="dateEdit('bonos',${b.id},'fechaIngreso',this)"></td>
       <td>${cc(fPct(rs))}</td>
       <td>${cc(fPct(ra))}</td>
       <td style="min-width:130px;"><div style="display:flex;gap:4px;align-items:center;">${cc(fPct(b.rendInception))}${inp(b.rendInception,'number','%',`updateField('bonos',${b.id},'rendInception',+this.value)`)}</div></td>
@@ -891,7 +920,7 @@ function renderAcciones() {
       <td>${inp(a.target,'number','Target',`updateField('acciones',${a.id},'target',+this.value)`)}</td>
       <td><span class="${parseFloat(up)>=0?'pos':'neg'} mono">${up==='—'?'—':up+'%'}</span></td>
       <td>${cc(formatMoney(mv))}</td>
-      <td><input type="date" class="date-edit" value="${a.fechaIngreso||''}" onchange="updateField('acciones',${a.id},'fechaIngreso',this.value);renderAcciones()"></td>
+      <td><input type="date" class="date-edit" value="${a.fechaIngreso||''}" onchange="dateEdit('acciones',${a.id},'fechaIngreso',this)"></td>
       <td>${cc(fPct(rs))}</td>
       <td>${cc(fPct(ra))}</td>
       <td style="min-width:130px;"><div style="display:flex;gap:4px;align-items:center;">${cc(fPct(a.rendInception))}${inp(a.rendInception,'number','%',`updateField('acciones',${a.id},'rendInception',+this.value)`)}</div></td>
@@ -918,7 +947,7 @@ function renderCedears() {
       <td>${inp(c.target,'number','Target',`updateField('cedears',${c.id},'target',+this.value)`)}</td>
       <td><span class="${parseFloat(up)>=0?'pos':'neg'} mono">${up==='—'?'—':up+'%'}</span></td>
       <td>${cc(formatMoney(mv))}</td>
-      <td><input type="date" class="date-edit" value="${c.fechaIngreso||''}" onchange="updateField('cedears',${c.id},'fechaIngreso',this.value);renderCedears()"></td>
+      <td><input type="date" class="date-edit" value="${c.fechaIngreso||''}" onchange="dateEdit('cedears',${c.id},'fechaIngreso',this)"></td>
       <td>${cc(fPct(rs))}</td>
       <td>${cc(fPct(ra))}</td>
       <td style="min-width:130px;"><div style="display:flex;gap:4px;align-items:center;">${cc(fPct(c.rendInception))}${inp(c.rendInception,'number','%',`updateField('cedears',${c.id},'rendInception',+this.value)`)}</div></td>
@@ -1015,7 +1044,7 @@ async function autoFillPrices(type, ids, opts = {}) {
     r.pxVer = 4;
     ok++;
   }
-  renderTable(type); renderDashboardLazy(); persistQuiet();
+  safeRender(type); renderDashboardLazy(); persistQuiet();
   try { localStorage.setItem(PX_LAST_KEY, String(Date.now())); } catch(e) {}
   const hh = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   pxStatus(type, `✓ ${ok} actualizado${ok !== 1 ? 's' : ''} (${hh})` + (fail.length ? ` · sin dato: ${fail.join(', ')}` : ''), fail.length ? 'err' : 'ok');
