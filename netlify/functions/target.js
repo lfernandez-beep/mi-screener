@@ -81,6 +81,45 @@ async function getSession(force = false) {
   return sessionPromise;
 }
 
+// ── Precios históricos / actuales (para P.Compra y P.Actual del portfolio)
+// Yahoo cotiza en pesos los CEDEARs, acciones y bonos argentinos con sufijo .BA (AAPL.BA, GGAL.BA, AL30.BA)
+async function fetchPx(symbol, fromDate, attempt = 0) {
+  const s = await getSession();
+  const p1 = Math.floor(new Date(fromDate + 'T00:00:00Z').getTime() / 1000) - 86400;
+  const p2 = Math.floor(Date.now() / 1000) + 86400;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=1d&events=div%7Csplit`;
+  let res;
+  try {
+    res = await fetchTimeout(url, { headers: { 'User-Agent': UA, Cookie: s.cookie } }, 6500);
+  } catch (e) {
+    if (attempt < 1) { await sleep(300); return fetchPx(symbol, fromDate, attempt + 1); }
+    throw new Error(e.name === 'AbortError' ? 'timeout' : e.message);
+  }
+  if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+    await sleep(600 * (attempt + 1));
+    return fetchPx(symbol, fromDate, attempt + 1);
+  }
+  if (res.status === 404) throw new Error('Símbolo no encontrado');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = await res.json();
+  const r = j?.chart?.result?.[0];
+  if (!r) throw new Error(j?.chart?.error?.description || 'Sin datos');
+  const ts = r.timestamp || [];
+  const close = r.indicators?.quote?.[0]?.close || [];
+  const day = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+  // Primer cierre en o después de la fecha pedida (si cayó en fin de semana/feriado toma el siguiente día hábil)
+  let fromPrice = null, fromDay = null;
+  for (let i = 0; i < ts.length; i++) {
+    if (close[i] != null && day(ts[i]) >= fromDate) { fromPrice = close[i]; fromDay = day(ts[i]); break; }
+  }
+  let current = r.meta?.regularMarketPrice ?? null, currentDay = r.meta?.regularMarketTime ? day(r.meta.regularMarketTime) : null;
+  if (current == null) {
+    for (let i = ts.length - 1; i >= 0; i--) if (close[i] != null) { current = close[i]; currentDay = day(ts[i]); break; }
+  }
+  if (current == null && fromPrice == null) throw new Error('Sin cotización');
+  return { symbol, currency: r.meta?.currency || null, fromPrice, fromDay, current, currentDay };
+}
+
 const raw = (v) => (v !== null && typeof v === 'object' ? v.raw : v);
 const num = (v) => {
   v = raw(v);
@@ -179,6 +218,27 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
 
   const q = event.queryStringParameters || {};
+
+  // Modo precios: ?px=AAPL.BA@2024-02-28,SPY.BA@2024-01-15  (símbolo@fecha de ingreso)
+  if (q.px) {
+    const items = [...new Set(q.px.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, MAX_BATCH);
+    const out = {}, errs = {};
+    const queue = items.slice();
+    const started0 = Date.now();
+    const work = async () => {
+      while (queue.length) {
+        if (Date.now() - started0 > DEADLINE_MS) return;
+        const it = queue.shift();
+        const [sym, date] = it.split('@');
+        if (!/^[A-Za-z0-9][A-Za-z0-9.\-^=]{0,14}$/.test(sym || '') || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) { errs[it] = 'Formato inválido'; continue; }
+        try { out[it] = await fetchPx(sym.toUpperCase(), date); } catch (e) { errs[it] = e.message; }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length || 1) }, work));
+    const hdr = { ...CORS, 'Cache-Control': Object.keys(errs).length || queue.length ? 'no-store' : 'public, max-age=120' };
+    return { statusCode: 200, headers: hdr, body: JSON.stringify({ results: out, errors: errs, pending: queue }) };
+  }
+
   const single = (q.ticker || '').toUpperCase().trim();
   const list = (q.tickers || single)
     .toUpperCase()
